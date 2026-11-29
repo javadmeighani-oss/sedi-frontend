@@ -127,14 +127,20 @@ class _MessageBubbleState extends State<MessageBubble> {
     final text = widget.showTyping
         ? (label == null || label.isEmpty
             ? const _TypingDots()
-            : Row(
-                mainAxisSize: MainAxisSize.min,
+            // D-563 (Javad): the dots belong to the text - right after its LAST word, also when the text wraps to a second line
+            : Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: '$label '),
+                  const WidgetSpan(alignment: PlaceholderAlignment.middle, child: _TypingDots()),
+                ]),
+                key: const ValueKey('sedi-waiting-text'),
                 textDirection: textDirection,
-                children: [
-                  Flexible(child: _sediText(label, textDirection)),
-                  const SizedBox(width: 8),
-                  const _TypingDots(),
-                ],
+                style: const TextStyle(
+                  color: SediPalette.charcoal950,
+                  fontSize: MessageBubble._fontSize,
+                  height: MessageBubble._lineHeight,
+                  fontWeight: FontWeight.w600,
+                ),
               ))
         : split != null
             ? _sediText(split.head, textDirection)
