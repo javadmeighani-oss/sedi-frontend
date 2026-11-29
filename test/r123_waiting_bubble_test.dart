@@ -28,13 +28,18 @@ void main() {
 
   testWidgets('the waiting bubble shows the dots first, then the searching text with the dots', (tester) async {
     await tester.pumpWidget(const MaterialApp(home: Scaffold(body: SediWaitingBubble(language: 'fa'))));
-    expect(find.text('در حال بررسی هستم'), findsNothing);
+    expect(find.textContaining('در حال بررسی هستم'), findsNothing);
     await tester.pump(const Duration(seconds: 3));
-    expect(find.text('در حال بررسی هستم'), findsOneWidget);
+    expect(find.textContaining('در حال بررسی هستم'), findsOneWidget);
     await tester.pump(const Duration(seconds: 6));
-    expect(find.text('در حال جست‌وجو هستم'), findsOneWidget);
+    expect(find.textContaining('در حال جست‌وجو هستم'), findsOneWidget);
     await tester.pump(const Duration(seconds: 17));
-    expect(find.text(SediCopy.t('chat.waiting.long', 'fa')), findsOneWidget);
+    expect(find.textContaining(SediCopy.t('chat.waiting.long', 'fa')), findsOneWidget);
+    // D-563: the dots are the LAST piece of the same text flow (they follow the last word, also on a wrapped second line)
+    final rich = tester.widget<Text>(find.byKey(const ValueKey('sedi-waiting-text')));
+    final span = rich.textSpan! as TextSpan;
+    expect(span.children!.last, isA<WidgetSpan>());
+    expect((span.children!.first as TextSpan).text, startsWith(SediCopy.t('chat.waiting.long', 'fa')));
     await tester.pumpWidget(const SizedBox());
   });
 }
