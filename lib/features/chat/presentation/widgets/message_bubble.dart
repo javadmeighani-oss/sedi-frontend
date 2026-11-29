@@ -21,6 +21,9 @@ class MessageBubble extends StatefulWidget {
   final String? readLessLabel;
   final String? retryLabel;
 
+  /// R-123: the short text shown before the blinking dots while Sedi is searching («در حال جست‌وجو هستم»); null = dots only.
+  final String? typingLabel;
+
   /// R-073: one-tap answers drawn INSIDE Sedi's message box (Sedi messages only). A tap is sent as an ordinary chat message.
   final List<String> replies;
   final ValueChanged<String>? onReply;
@@ -85,6 +88,7 @@ class MessageBubble extends StatefulWidget {
     this.readMoreLabel,
     this.readLessLabel,
     this.retryLabel,
+    this.typingLabel,
     this.replies = const <String>[],
     this.onReply,
     this.links = const <ChatLink>[],
@@ -119,8 +123,19 @@ class _MessageBubbleState extends State<MessageBubble> {
     final outside = widget.links.where((l) => !l.inBubble || widget.showTyping).toList();
     final split = inBubble.isEmpty ? null : DoctorListSplit.of(widget.message, [for (final d in inBubble) d.doctorName]);
 
+    final label = widget.typingLabel;
     final text = widget.showTyping
-        ? const _TypingDots()
+        ? (label == null || label.isEmpty
+            ? const _TypingDots()
+            : Row(
+                mainAxisSize: MainAxisSize.min,
+                textDirection: textDirection,
+                children: [
+                  Flexible(child: _sediText(label, textDirection)),
+                  const SizedBox(width: 8),
+                  const _TypingDots(),
+                ],
+              ))
         : split != null
             ? _sediText(split.head, textDirection)
             : Text(

@@ -23,6 +23,22 @@ class SediCopy {
   }
 
   static const Map<String, Map<String, String>> entries = {
+    // R-123: the waiting bubble while Sedi searches / prepares a long answer (text + blinking dots)
+    'chat.waiting.checking': {
+      'fa': 'در حال بررسی هستم',
+      'ar': 'أراجع الآن',
+      'en': 'I am checking',
+    },
+    'chat.waiting.searching': {
+      'fa': 'در حال جست‌وجو هستم',
+      'ar': 'أبحث الآن',
+      'en': 'I am searching',
+    },
+    'chat.waiting.long': {
+      'fa': 'جست‌وجو کمی بیشتر طول کشید؛ هنوز با تو هستم',
+      'ar': 'استغرق البحث وقتاً أطول قليلاً؛ ما زلت معك',
+      'en': 'The search is taking a little longer; I am still with you',
+    },
     'inbox.title': {
       'fa': 'اعلان‌های هوشمند',
       'ar': 'الإشعارات الذكية',
