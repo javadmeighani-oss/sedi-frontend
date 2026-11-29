@@ -31,15 +31,20 @@ class SediWaitingBubble extends StatefulWidget {
 }
 
 class _SediWaitingBubbleState extends State<SediWaitingBubble> {
-  final Stopwatch _watch = Stopwatch()..start();
+  static const Duration _step = Duration(milliseconds: 500);
+
+  // The waited time is counted by the timer's own ticks (not a Stopwatch): the same clock the widget test advances with pump()
+  // (Codex P2, FE PR 39).
+  Duration _waited = Duration.zero;
   Timer? _tick;
   String? _key;
 
   @override
   void initState() {
     super.initState();
-    _tick = Timer.periodic(const Duration(milliseconds: 500), (_) {
-      final next = SediWaitingBubble.labelKeyFor(_watch.elapsed);
+    _tick = Timer.periodic(_step, (_) {
+      _waited += _step;
+      final next = SediWaitingBubble.labelKeyFor(_waited);
       if (next != _key && mounted) setState(() => _key = next);
     });
   }
