@@ -16,6 +16,7 @@ import '../../../../data/models/chat_message.dart';
 import '../../../../services/notifications/inbox_refresh_bus.dart';
 import '../../../../services/notifications/notifications_service.dart';
 import '../../../chat/presentation/widgets/message_bubble.dart';
+import '../../../chat/presentation/widgets/sedi_waiting_bubble.dart';
 import '../../../chat/state/chat_controller.dart';
 import '../../../devices/presentation/pages/devices_page.dart';
 import '../../../../core/profile/profile_snapshot_loader.dart';
@@ -707,10 +708,10 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
           );
         }
         if (entry == -1) {
-          return const MessageBubble(
-            message: '...',
-            isSedi: true,
-            showTyping: true,
+          // R-123: the waiting bubble says what Sedi is doing (text + blinking dots), never bare dots for a long search
+          return SediWaitingBubble(
+            key: const ValueKey('sedi-waiting'),
+            language: SediLocaleController.instance.languageCode,
           );
         }
         final msgIndex = entry as int;

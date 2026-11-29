@@ -12,7 +12,11 @@ import '../../data/dto/chat/chat_send_response.dart';
 class ChatService {
   final ApiClient _apiClient;
 
-  ChatService({ApiClient? apiClient}) : _apiClient = apiClient ?? ApiClient();
+  /// D-559 / DEBT-117: a provider or service search can take 30+ s (online search); the app waits for it like the stream path does,
+  /// instead of failing at 15 s and re-sending the message.
+  static const Duration requestTimeout = Duration(seconds: 90);
+
+  ChatService({ApiClient? apiClient}) : _apiClient = apiClient ?? ApiClient(timeout: requestTimeout);
 
   Future<ApiResponse<ChatSendResponse>> sendMessage({
     required String message,
