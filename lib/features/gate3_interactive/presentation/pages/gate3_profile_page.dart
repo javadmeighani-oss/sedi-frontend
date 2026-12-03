@@ -26,6 +26,7 @@ import '../widgets/profile_identity_editor.dart';
 import '../widgets/profile_language_picker.dart';
 import '../widgets/sedi_hologram_orb.dart';
 import '../widgets/sedi_scene_backdrop.dart';
+import '../widgets/user_places_card.dart';
 
 /// A3 Profile — user info, user summary, Memory & Privacy, Log out.
 /// Pilot V1 (R-034/R-035): one glass screen, icons before words, the Sedi sphere beside the title.
@@ -340,6 +341,12 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                             ),
                             const SizedBox(height: 12),
                             _buildSummaryCard(l10n),
+                            const SizedBox(height: 12),
+                            // R-130: home / work points for «near me» searches
+                            _glassCard(
+                              padding: const EdgeInsets.all(16),
+                              child: UserPlacesCard(l10n: l10n),
+                            ),
                             const SizedBox(height: 12),
                             const Gate3ProfileMemoryControl(),
                             const SizedBox(height: 12),

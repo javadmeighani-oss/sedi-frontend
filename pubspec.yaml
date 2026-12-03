@@ -11,6 +11,8 @@ dependencies:
   flutter_timezone: ^1.0.8
   # R-107 am.3: doctor links open the original site in the browser
   url_launcher: ^6.3.0
+  # R-130: ONE-TIME GPS fix when the user taps «this is my home / work» (never tracked in the background)
+  geolocator: ^13.0.1
   flutter:
     sdk: flutter
   flutter_localizations:

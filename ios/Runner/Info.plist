@@ -45,6 +45,8 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Sedi uses your location once, when you tap "I am here now", to find doctors and places near your home or work.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Sedi uses the microphone to record voice messages.</string>
 </dict>
