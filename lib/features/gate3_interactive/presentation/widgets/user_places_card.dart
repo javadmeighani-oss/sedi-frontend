@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/places/user_places_service.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -21,6 +22,19 @@ class PlaceFix {
 }
 
 typedef PlaceLocator = Future<PlaceFix> Function();
+
+/// Opens the point in the user's OWN map app so they can check it (the point goes to their phone's map, never to a Sedi service).
+typedef MapOpener = Future<void> Function(double lat, double lon);
+
+Future<void> openOnMap(double lat, double lon) async {
+  final geo = Uri.parse('geo:$lat,$lon?q=$lat,$lon');
+  try {
+    if (await launchUrl(geo, mode: LaunchMode.externalApplication)) return;
+  } catch (_) {}
+  try {
+    await launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lon'), mode: LaunchMode.externalApplication);
+  } catch (_) {}
+}
 
 /// The real device locator: asks the permission only when the user taps «set here», takes ONE high-accuracy fix.
 Future<PlaceFix> deviceLocator() async {
@@ -66,8 +80,9 @@ class UserPlacesCard extends StatefulWidget {
   final Gate3Localization l10n;
   final UserPlacesService? service;
   final PlaceLocator? locator;
+  final MapOpener? mapOpener;
 
-  const UserPlacesCard({super.key, required this.l10n, this.service, this.locator});
+  const UserPlacesCard({super.key, required this.l10n, this.service, this.locator, this.mapOpener});
 
   @override
   State<UserPlacesCard> createState() => _UserPlacesCardState();
@@ -76,6 +91,7 @@ class UserPlacesCard extends StatefulWidget {
 class _UserPlacesCardState extends State<UserPlacesCard> {
   late final UserPlacesService _service = widget.service ?? UserPlacesService();
   late final PlaceLocator _locate = widget.locator ?? deviceLocator;
+  late final MapOpener _openMap = widget.mapOpener ?? openOnMap;
   final Map<String, UserPlace> _places = {};
   String? _busy; // label being located / saved
   String? _message;
@@ -128,6 +144,16 @@ class _UserPlacesCardState extends State<UserPlacesCard> {
     if (acc != null && acc > kPlaceMaxAccuracyM) {
       return _say(l10n.placeAccuracyLowAt(acc.round()), error: true);
     }
+    // NOTHING is saved until the user has seen the position and confirmed it.
+    if (!mounted) return;
+    setState(() {
+      _busy = null;
+      _message = null;
+    });
+    final confirmed = await _confirm(label, fix);
+    if (!mounted) return;
+    if (!confirmed) return _say(l10n.placeCancelled);
+    setState(() => _busy = label);
     final result = await _service.save(label, fix.lat, fix.lon, acc);
     switch (result) {
       case PlaceSaveResult.saved:
@@ -140,6 +166,37 @@ class _UserPlacesCardState extends State<UserPlacesCard> {
       case PlaceSaveResult.failed:
         return _say(l10n.placeFailed, error: true);
     }
+  }
+
+  Future<bool> _confirm(String label, PlaceFix fix) async {
+    final l10n = widget.l10n;
+    final ok = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        key: const Key('place_confirm_dialog'),
+        title: Text(l10n.placeConfirmTitle(label)),
+        content: Text(l10n.placeConfirmBody((fix.accuracyM ?? 0).round())),
+        actions: [
+          TextButton(
+            key: const Key('place_confirm_map'),
+            onPressed: () => _openMap(fix.lat, fix.lon),
+            child: Text(l10n.placeShowOnMap),
+          ),
+          TextButton(
+            key: const Key('place_confirm_cancel'),
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: Text(l10n.placeCancel),
+          ),
+          FilledButton(
+            key: const Key('place_confirm_ok'),
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: Text(l10n.placeConfirm),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
   }
 
   Future<void> _delete(String label) async {

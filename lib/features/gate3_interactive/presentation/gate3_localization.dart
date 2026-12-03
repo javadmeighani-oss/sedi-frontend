@@ -433,7 +433,7 @@ class Gate3Localization {
 
   String get placeSetHere => _t(en: 'I am here now', fa: 'اینجا را ثبت کن', ar: 'سجّل موقعي الحالي');
 
-  String get placeReplaceHere => _t(en: 'Update to here', fa: 'به اینجا تغییر بده', ar: 'حدّث إلى هنا');
+  String get placeReplaceHere => _t(en: 'Change address', fa: 'تغییر آدرس', ar: 'تغيير العنوان');
 
   String get placeDelete => _t(en: 'Delete', fa: 'حذف', ar: 'حذف');
 
@@ -467,6 +467,27 @@ class Gate3Localization {
         fa: 'بهترین موقعیتی که گرفتم حدود $metres متر خطا دارد (به ۵۰ متر یا کمتر نیاز دارم). کنار پنجره یا بیرون برو، کمی صبر کن و دوباره امتحان کن.',
         ar: 'أفضل موقع حصلت عليه به خطأ نحو $metres م (أحتاج ٥٠ م أو أقل). اقترب من نافذة أو اخرج، انتظر قليلاً وحاول مجدداً.',
       );
+
+  /// Confirmation before anything is saved (the user checks the place first).
+  String placeConfirmTitle(String label) => _t(
+        en: 'Save this position as "${placeName(label)}"?',
+        fa: 'این موقعیت به‌عنوان «${placeName(label)}» ثبت شود؟',
+        ar: 'هل تحفظ هذا الموقع كـ «${placeName(label)}»؟',
+      );
+
+  String placeConfirmBody(int metres) => _t(
+        en: 'This is where your phone is right now (accuracy about $metres m). Open it on the map to check, then confirm.',
+        fa: 'این جایی است که گوشی تو همین حالا هست (دقت حدود $metres متر). برای اطمینان روی نقشه ببین و بعد تأیید کن.',
+        ar: 'هذا هو مكان هاتفك الآن (الدقة نحو $metres م). افتحه على الخريطة للتأكد ثم أكّد.',
+      );
+
+  String get placeShowOnMap => _t(en: 'Show on map', fa: 'نمایش روی نقشه', ar: 'عرض على الخريطة');
+
+  String get placeConfirm => _t(en: 'Confirm and save', fa: 'تأیید و ثبت', ar: 'تأكيد وحفظ');
+
+  String get placeCancel => _t(en: 'Cancel', fa: 'انصراف', ar: 'إلغاء');
+
+  String get placeCancelled => _t(en: 'Nothing was saved.', fa: 'چیزی ثبت نشد.', ar: 'لم يُحفظ شيء.');
 
   String get placeConsentNeeded => _t(
         en: 'Memory permission is needed to save your place. Turn it on in Memory & Privacy.',

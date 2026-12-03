@@ -79,6 +79,11 @@ void main() {
     expect(_status(tester, 'home'), l10n.placeNotSet);
     await tester.tap(find.byKey(const Key('place_set_home')));
     await tester.pumpAndSettle();
+    expect(svc.saves, isEmpty); // nothing is saved before the user confirms
+    expect(find.byKey(const Key('place_confirm_dialog')), findsOneWidget);
+    expect(find.textContaining('35.7'), findsNothing); // the point is never shown as text
+    await tester.tap(find.byKey(const Key('place_confirm_ok')));
+    await tester.pumpAndSettle();
     expect(svc.saves, [['home', 35.73012, 51.53011, 9.0]]);
     expect(_status(tester, 'home'), l10n.placeSet);
     expect(_status(tester, 'work'), l10n.placeNotSet);
@@ -122,6 +127,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('place_set_home')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('place_confirm_ok')));
+    await tester.pumpAndSettle();
     expect(find.text(l10n.placeConsentNeeded), findsOneWidget);
     expect(_status(tester, 'home'), l10n.placeNotSet);
   });
@@ -148,7 +155,51 @@ void main() {
     svc.failList = true; // the next refresh (after a save) fails
     await tester.tap(find.byKey(const Key('place_set_work')));
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('place_confirm_ok')));
+    await tester.pumpAndSettle();
     expect(_status(tester, 'home'), l10n.placeSet);
     expect(find.byKey(const Key('place_delete_home')), findsOneWidget);
+  });
+
+  testWidgets('cancelling the confirmation saves nothing; the map button hands the point to the map app (Javad 2026-12-04)', (tester) async {
+    final svc = _FakeService();
+    final l10n = Gate3Localization('fa');
+    final opened = <List<double>>[];
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SingleChildScrollView(
+          child: UserPlacesCard(
+            l10n: l10n,
+            service: svc,
+            locator: () async => const PlaceFix(PlaceFixStatus.ok, lat: 35.7, lon: 51.5, accuracyM: 7.0),
+            mapOpener: (lat, lon) async => opened.add([lat, lon]),
+          ),
+        ),
+      ),
+    ));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('place_set_home')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('place_confirm_map')));
+    await tester.pumpAndSettle();
+    expect(opened, [[35.7, 51.5]]);
+    expect(find.byKey(const Key('place_confirm_dialog')), findsOneWidget); // still waiting for the user's decision
+    await tester.tap(find.byKey(const Key('place_confirm_cancel')));
+    await tester.pumpAndSettle();
+    expect(svc.saves, isEmpty);
+    expect(_status(tester, 'home'), l10n.placeNotSet);
+    expect(find.text(l10n.placeCancelled), findsOneWidget);
+  });
+
+  test('the change button says «change address» in all three languages', () {
+    expect(Gate3Localization('fa').placeReplaceHere, 'تغییر آدرس');
+    expect(Gate3Localization('en').placeReplaceHere, 'Change address');
+    expect(Gate3Localization('ar').placeReplaceHere, 'تغيير العنوان');
+    for (final lang in ['fa', 'ar', 'en']) {
+      final l = Gate3Localization(lang);
+      for (final t in [l.placeConfirmTitle('home'), l.placeConfirmTitle('work'), l.placeConfirmBody(9), l.placeShowOnMap, l.placeConfirm, l.placeCancel, l.placeCancelled]) {
+        expect(t.trim(), isNotEmpty);
+      }
+    }
   });
 }
