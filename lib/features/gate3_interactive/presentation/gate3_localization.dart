@@ -437,7 +437,7 @@ class Gate3Localization {
 
   String get placeDelete => _t(en: 'Delete', fa: 'حذف', ar: 'حذف');
 
-  String get placeLocating => _t(en: 'Finding your position…', fa: 'در حال پیدا کردن موقعیت…', ar: 'جارٍ تحديد موقعك…');
+  String get placeLocating => _t(en: 'Finding your most precise position; please wait up to 30 seconds…', fa: 'در حال پیدا کردن دقیق‌ترین موقعیت؛ تا ۳۰ ثانیه صبر کن…', ar: 'جارٍ تحديد أدق موقع؛ انتظر حتى ٣٠ ثانية…');
 
   String get placeSavedOk => _t(en: 'Saved. I will use it to find places near you.', fa: 'ثبت شد. از آن برای پیدا کردن مکان‌های نزدیک تو استفاده می‌کنم.', ar: 'تم الحفظ. سأستخدمه لإيجاد أماكن قريبة منك.');
 
@@ -459,6 +459,13 @@ class Gate3Localization {
         en: 'The position is not precise enough yet. Step next to a window or outside and try again.',
         fa: 'موقعیت هنوز به اندازهٔ کافی دقیق نیست. کنار پنجره یا بیرون برو و دوباره امتحان کن.',
         ar: 'الموقع ليس دقيقاً بما يكفي بعد. اقترب من نافذة أو اخرج وحاول مجدداً.',
+      );
+
+  /// The measured error (metres) of the best fix, so the user sees how far it is from the limit.
+  String placeAccuracyLowAt(int metres) => _t(
+        en: 'The best position I could get is about $metres m off (I need 50 m or less). Step next to a window or outside, wait a little and try again.',
+        fa: 'بهترین موقعیتی که گرفتم حدود $metres متر خطا دارد (به ۵۰ متر یا کمتر نیاز دارم). کنار پنجره یا بیرون برو، کمی صبر کن و دوباره امتحان کن.',
+        ar: 'أفضل موقع حصلت عليه به خطأ نحو $metres م (أحتاج ٥٠ م أو أقل). اقترب من نافذة أو اخرج، انتظر قليلاً وحاول مجدداً.',
       );
 
   String get placeConsentNeeded => _t(

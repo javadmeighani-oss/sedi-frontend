@@ -63,7 +63,7 @@ void main() {
       for (final s in [
         l.placesTitle, l.placesHint, l.placeName('home'), l.placeName('work'), l.placeSet, l.placeNotSet,
         l.placeSetHere, l.placeReplaceHere, l.placeDelete, l.placeLocating, l.placeSavedOk, l.placeDeleted,
-        l.placePermissionDenied, l.placeServiceOff, l.placeAccuracyLow, l.placeConsentNeeded, l.placeFailed,
+        l.placePermissionDenied, l.placeServiceOff, l.placeAccuracyLow, l.placeAccuracyLowAt(80), l.placeConsentNeeded, l.placeFailed,
       ]) {
         expect(s.trim(), isNotEmpty);
       }
@@ -94,7 +94,8 @@ void main() {
     await tester.tap(find.byKey(const Key('place_set_work')));
     await tester.pumpAndSettle();
     expect(svc.saves, isEmpty);
-    expect(find.text(l10n.placeAccuracyLow), findsOneWidget);
+    expect(find.text(l10n.placeAccuracyLowAt(120)), findsOneWidget);
+    expect(find.textContaining('120'), findsOneWidget);
     expect(_status(tester, 'work'), l10n.placeNotSet);
   });
 

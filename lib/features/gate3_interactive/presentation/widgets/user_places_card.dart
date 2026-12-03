@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
@@ -33,13 +35,26 @@ Future<PlaceFix> deviceLocator() async {
     if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
       return const PlaceFix(PlaceFixStatus.permissionDenied);
     }
-    final p = await Geolocator.getCurrentPosition(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.best,
-        timeLimit: Duration(seconds: 25),
-      ),
-    );
-    return PlaceFix(PlaceFixStatus.ok, lat: p.latitude, lon: p.longitude, accuracyM: p.accuracy);
+    // The FIRST fix indoors is usually a rough network one: listen for up to ~30 s and keep the BEST fix, stopping early at <= 50 m.
+    Position? best;
+    final deadline = DateTime.now().add(const Duration(seconds: 30));
+    try {
+      final stream = Geolocator.getPositionStream(
+        locationSettings: AndroidSettings(
+          accuracy: LocationAccuracy.best,
+          distanceFilter: 0,
+          intervalDuration: const Duration(seconds: 1),
+        ),
+      ).timeout(const Duration(seconds: 15));
+      await for (final p in stream) {
+        if (best == null || p.accuracy < best.accuracy) best = p;
+        if (best.accuracy <= kPlaceMaxAccuracyM || DateTime.now().isAfter(deadline)) break;
+      }
+    } on TimeoutException {
+      // no more fixes: use the best one seen so far
+    }
+    if (best == null) return const PlaceFix(PlaceFixStatus.failed);
+    return PlaceFix(PlaceFixStatus.ok, lat: best.latitude, lon: best.longitude, accuracyM: best.accuracy);
   } catch (_) {
     return const PlaceFix(PlaceFixStatus.failed);
   }
@@ -111,7 +126,7 @@ class _UserPlacesCardState extends State<UserPlacesCard> {
     }
     final acc = fix.accuracyM;
     if (acc != null && acc > kPlaceMaxAccuracyM) {
-      return _say(l10n.placeAccuracyLow, error: true);
+      return _say(l10n.placeAccuracyLowAt(acc.round()), error: true);
     }
     final result = await _service.save(label, fix.lat, fix.lon, acc);
     switch (result) {
