@@ -13,7 +13,7 @@ class UserPlace {
 enum PlaceSaveResult { saved, accuracyTooLow, consentRequired, failed }
 
 /// The largest GPS error (metres) the server accepts; kept in step with the backend `MAX_ACCURACY_M`.
-const double kPlaceMaxAccuracyM = 50.0;
+const double kPlaceMaxAccuracyM = 100.0;
 
 List<UserPlace> parseUserPlaces(Object? dataJson) {
   if (dataJson is! Map) return const [];

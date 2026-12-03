@@ -49,7 +49,7 @@ Future<PlaceFix> deviceLocator() async {
     if (perm == LocationPermission.denied || perm == LocationPermission.deniedForever) {
       return const PlaceFix(PlaceFixStatus.permissionDenied);
     }
-    // The FIRST fix indoors is usually a rough network one: listen for up to ~30 s and keep the BEST fix, stopping early at <= 50 m.
+    // The FIRST fix indoors is usually a rough network one: listen for up to ~30 s and keep the BEST fix, stopping early at <= 100 m (Javad 2026-12-04).
     Position? best;
     final done = Completer<void>();
     void finish() {
