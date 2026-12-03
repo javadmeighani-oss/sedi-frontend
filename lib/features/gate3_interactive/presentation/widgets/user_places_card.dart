@@ -51,24 +51,33 @@ Future<PlaceFix> deviceLocator() async {
     }
     // The FIRST fix indoors is usually a rough network one: listen for up to ~30 s and keep the BEST fix, stopping early at <= 50 m.
     Position? best;
-    final deadline = DateTime.now().add(const Duration(seconds: 30));
-    try {
-      final stream = Geolocator.getPositionStream(
-        locationSettings: AndroidSettings(
-          accuracy: LocationAccuracy.best,
-          distanceFilter: 0,
-          intervalDuration: const Duration(seconds: 1),
-        ),
-      ).timeout(const Duration(seconds: 15));
-      await for (final p in stream) {
-        if (best == null || p.accuracy < best.accuracy) best = p;
-        if (best.accuracy <= kPlaceMaxAccuracyM || DateTime.now().isAfter(deadline)) break;
-      }
-    } on TimeoutException {
-      // no more fixes: use the best one seen so far
+    final done = Completer<void>();
+    void finish() {
+      if (!done.isCompleted) done.complete();
     }
-    if (best == null) return const PlaceFix(PlaceFixStatus.failed);
-    return PlaceFix(PlaceFixStatus.ok, lat: best.latitude, lon: best.longitude, accuracyM: best.accuracy);
+
+    // ONE overall 30 s window (a per-event timeout would cut a slow first fix or a gap between fixes short).
+    final window = Timer(const Duration(seconds: 30), finish);
+    final sub = Geolocator.getPositionStream(
+      locationSettings: AndroidSettings(
+        accuracy: LocationAccuracy.best,
+        distanceFilter: 0,
+        intervalDuration: const Duration(seconds: 1),
+      ),
+    ).listen(
+      (p) {
+        if (best == null || p.accuracy < best!.accuracy) best = p;
+        if (best!.accuracy <= kPlaceMaxAccuracyM) finish(); // good enough: stop early
+      },
+      onError: (_) => finish(),
+      cancelOnError: true,
+    );
+    await done.future;
+    window.cancel();
+    await sub.cancel();
+    final fix = best;
+    if (fix == null) return const PlaceFix(PlaceFixStatus.failed);
+    return PlaceFix(PlaceFixStatus.ok, lat: fix.latitude, lon: fix.longitude, accuracyM: fix.accuracy);
   } catch (_) {
     return const PlaceFix(PlaceFixStatus.failed);
   }
