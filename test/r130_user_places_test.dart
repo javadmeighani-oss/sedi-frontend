@@ -41,7 +41,7 @@ void main() {
         {'label': 'work'},
         'x',
       ],
-      'max_accuracy_m': 50.0,
+      'max_accuracy_m': 100.0,
     });
     expect(out.map((p) => p.label), ['home', 'work']);
     expect(out.first.accuracyM, 12.3);
@@ -54,7 +54,7 @@ void main() {
     expect(placeResultForStatus(false, 403), PlaceSaveResult.consentRequired);
     expect(placeResultForStatus(false, 422), PlaceSaveResult.accuracyTooLow);
     expect(placeResultForStatus(false, 500), PlaceSaveResult.failed);
-    expect(kPlaceMaxAccuracyM, 50.0);
+    expect(kPlaceMaxAccuracyM, 100.0);
   });
 
   test('every places string exists in fa / ar / en and the brand-free copy is non-empty', () {
@@ -91,7 +91,7 @@ void main() {
     expect(find.textContaining('35.7'), findsNothing);
   });
 
-  testWidgets('a fix worse than 50 m is NOT sent: the user is asked to try again', (tester) async {
+  testWidgets('a fix worse than 100 m is NOT sent: the user is asked to try again', (tester) async {
     final svc = _FakeService();
     final l10n = Gate3Localization('fa');
     await tester.pumpWidget(_host(l10n, svc, () async => const PlaceFix(PlaceFixStatus.ok, lat: 35.7, lon: 51.5, accuracyM: 120.0)));
@@ -201,5 +201,17 @@ void main() {
         expect(t.trim(), isNotEmpty);
       }
     }
+  });
+
+  testWidgets('a fix of 80 m is accepted now (limit 100 m, Javad 2026-12-04)', (tester) async {
+    final svc = _FakeService();
+    final l10n = Gate3Localization('fa');
+    await tester.pumpWidget(_host(l10n, svc, () async => const PlaceFix(PlaceFixStatus.ok, lat: 35.7, lon: 51.5, accuracyM: 80.0)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('place_set_home')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('place_confirm_ok')));
+    await tester.pumpAndSettle();
+    expect(svc.saves, [['home', 35.7, 51.5, 80.0]]);
   });
 }

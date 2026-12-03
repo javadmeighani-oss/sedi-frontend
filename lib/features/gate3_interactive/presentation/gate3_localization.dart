@@ -463,9 +463,9 @@ class Gate3Localization {
 
   /// The measured error (metres) of the best fix, so the user sees how far it is from the limit.
   String placeAccuracyLowAt(int metres) => _t(
-        en: 'The best position I could get is about $metres m off (I need 50 m or less). Step next to a window or outside, wait a little and try again.',
-        fa: 'بهترین موقعیتی که گرفتم حدود $metres متر خطا دارد (به ۵۰ متر یا کمتر نیاز دارم). کنار پنجره یا بیرون برو، کمی صبر کن و دوباره امتحان کن.',
-        ar: 'أفضل موقع حصلت عليه به خطأ نحو $metres م (أحتاج ٥٠ م أو أقل). اقترب من نافذة أو اخرج، انتظر قليلاً وحاول مجدداً.',
+        en: 'The best position I could get is about $metres m off (I need 100 m or less). Step next to a window or outside, wait a little and try again.',
+        fa: 'بهترین موقعیتی که گرفتم حدود $metres متر خطا دارد (به ۱۰۰ متر یا کمتر نیاز دارم). کنار پنجره یا بیرون برو، کمی صبر کن و دوباره امتحان کن.',
+        ar: 'أفضل موقع حصلت عليه به خطأ نحو $metres م (أحتاج ١٠٠ م أو أقل). اقترب من نافذة أو اخرج، انتظر قليلاً وحاول مجدداً.',
       );
 
   /// Confirmation before anything is saved (the user checks the place first).
