@@ -74,7 +74,7 @@ class _UserPlacesCardState extends State<UserPlacesCard> {
 
   Future<void> _reload() async {
     final list = await _service.list();
-    if (!mounted) return;
+    if (!mounted || list == null) return; // a failed load never turns saved places into «not set»
     setState(() {
       _places
         ..clear()

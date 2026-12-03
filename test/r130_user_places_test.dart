@@ -10,8 +10,10 @@ class _FakeService implements UserPlacesService {
   PlaceSaveResult saveResult = PlaceSaveResult.saved;
   final List<List<Object?>> saves = [];
 
+  bool failList = false;
+
   @override
-  Future<List<UserPlace>> list() async => store.values.toList();
+  Future<List<UserPlace>?> list() async => failList ? null : store.values.toList();
 
   @override
   Future<PlaceSaveResult> save(String label, double lat, double lon, double? accuracyM) async {
@@ -134,5 +136,18 @@ void main() {
     await tester.pumpAndSettle();
     expect(_status(tester, 'home'), l10n.placeNotSet);
     expect(find.text(l10n.placeDeleted), findsOneWidget);
+  });
+
+  testWidgets('a failed reload keeps the saved places visible (Codex P2)', (tester) async {
+    final svc = _FakeService()..store['home'] = const UserPlace(label: 'home');
+    final l10n = Gate3Localization('en');
+    await tester.pumpWidget(_host(l10n, svc, () async => const PlaceFix(PlaceFixStatus.ok, lat: 35.7, lon: 51.5, accuracyM: 5.0)));
+    await tester.pumpAndSettle();
+    expect(_status(tester, 'home'), l10n.placeSet);
+    svc.failList = true; // the next refresh (after a save) fails
+    await tester.tap(find.byKey(const Key('place_set_work')));
+    await tester.pumpAndSettle();
+    expect(_status(tester, 'home'), l10n.placeSet);
+    expect(find.byKey(const Key('place_delete_home')), findsOneWidget);
   });
 }

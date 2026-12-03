@@ -47,9 +47,10 @@ class UserPlacesService {
   UserPlacesService({ApiClient? apiClient})
       : _api = apiClient ?? ApiClient(timeout: const Duration(seconds: 20));
 
-  Future<List<UserPlace>> list() async {
+  /// null = the load FAILED (the caller keeps what it already shows); an empty list = the user really has no place.
+  Future<List<UserPlace>?> list() async {
     final r = await _api.get<List<UserPlace>>('/user/places', parser: parseUserPlaces);
-    return r.ok ? (r.data ?? const []) : const [];
+    return r.ok ? (r.data ?? const []) : null;
   }
 
   Future<PlaceSaveResult> save(String label, double lat, double lon, double? accuracyM) async {
