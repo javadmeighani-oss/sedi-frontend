@@ -414,6 +414,61 @@ class Gate3Localization {
         ar: 'اضغط لإعادة المحاولة',
       );
 
+  // ---- R-130: the user's places (home / work) ----
+  String get placesTitle => _t(en: 'My places', fa: 'مکان‌های من', ar: 'أماكني');
+
+  String get placesHint => _t(
+        en: 'So Sedi can find doctors, clinics and pools truly near you. Your exact point stays private; only distances are used.',
+        fa: 'تا صدی دکتر، کلینیک و استخر را واقعاً نزدیک تو پیدا کند. نقطهٔ دقیق تو خصوصی می‌ماند و فقط فاصله‌ها به کار می‌رود.',
+        ar: 'ليجد صدي أطباء وعيادات ومسابح قريبة منك فعلاً. تبقى نقطتك الدقيقة خاصة ويُستخدم البعد فقط.',
+      );
+
+  String placeName(String label) => label == 'work'
+      ? _t(en: 'Work', fa: 'محل کار', ar: 'مكان العمل')
+      : _t(en: 'Home', fa: 'خانه', ar: 'المنزل');
+
+  String get placeSet => _t(en: 'Saved', fa: 'ثبت شده', ar: 'تم الحفظ');
+
+  String get placeNotSet => _t(en: 'Not set', fa: 'ثبت نشده', ar: 'غير محدد');
+
+  String get placeSetHere => _t(en: 'I am here now', fa: 'اینجا را ثبت کن', ar: 'سجّل موقعي الحالي');
+
+  String get placeReplaceHere => _t(en: 'Update to here', fa: 'به اینجا تغییر بده', ar: 'حدّث إلى هنا');
+
+  String get placeDelete => _t(en: 'Delete', fa: 'حذف', ar: 'حذف');
+
+  String get placeLocating => _t(en: 'Finding your position…', fa: 'در حال پیدا کردن موقعیت…', ar: 'جارٍ تحديد موقعك…');
+
+  String get placeSavedOk => _t(en: 'Saved. I will use it to find places near you.', fa: 'ثبت شد. از آن برای پیدا کردن مکان‌های نزدیک تو استفاده می‌کنم.', ar: 'تم الحفظ. سأستخدمه لإيجاد أماكن قريبة منك.');
+
+  String get placeDeleted => _t(en: 'Deleted.', fa: 'حذف شد.', ar: 'تم الحذف.');
+
+  String get placePermissionDenied => _t(
+        en: 'Location permission is off. Please allow it in the phone settings, then try again.',
+        fa: 'اجازهٔ موقعیت خاموش است. در تنظیمات گوشی اجازه بده و دوباره امتحان کن.',
+        ar: 'إذن الموقع متوقف. اسمح به من إعدادات الهاتف ثم حاول مجدداً.',
+      );
+
+  String get placeServiceOff => _t(
+        en: 'The phone location (GPS) is off. Turn it on and try again.',
+        fa: 'موقعیت گوشی (GPS) خاموش است. روشن کن و دوباره امتحان کن.',
+        ar: 'موقع الهاتف (GPS) متوقف. شغّله وحاول مجدداً.',
+      );
+
+  String get placeAccuracyLow => _t(
+        en: 'The position is not precise enough yet. Step next to a window or outside and try again.',
+        fa: 'موقعیت هنوز به اندازهٔ کافی دقیق نیست. کنار پنجره یا بیرون برو و دوباره امتحان کن.',
+        ar: 'الموقع ليس دقيقاً بما يكفي بعد. اقترب من نافذة أو اخرج وحاول مجدداً.',
+      );
+
+  String get placeConsentNeeded => _t(
+        en: 'Memory permission is needed to save your place. Turn it on in Memory & Privacy.',
+        fa: 'برای ثبت مکان به اجازهٔ حافظه نیاز است. آن را در «حافظه و حریم خصوصی» روشن کن.',
+        ar: 'يلزم إذن الذاكرة لحفظ مكانك. فعّله من «الذاكرة والخصوصية».',
+      );
+
+  String get placeFailed => _t(en: 'Could not save. Please try again.', fa: 'ثبت نشد. دوباره امتحان کن.', ar: 'تعذّر الحفظ. حاول مجدداً.');
+
   String _t({required String en, required String fa, required String ar}) {
     switch (lang) {
       case 'fa':
