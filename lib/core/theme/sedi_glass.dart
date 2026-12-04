@@ -7,6 +7,9 @@ import 'package:flutter/material.dart';
 ///
 /// Presentation only: no logic. Colours are the pistachio / sage family of [SediPalette]; white is only light.
 class SediGlass {
+  /// Frosted white page-bar fill (R-143): opaque enough that the page never looks hazy under it.
+  static const Color frostedBar = Color(0xEBFFFFFF);
+
   SediGlass._();
 
   /// R-139 (Javad 2026-12-05): every page is WHITE - a vertical gradient from pure white to a barely tinted

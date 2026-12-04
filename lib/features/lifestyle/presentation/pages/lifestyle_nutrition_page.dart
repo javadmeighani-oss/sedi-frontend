@@ -9,6 +9,7 @@ import '../../../../data/dto/lifestyle/energy_account_dto.dart';
 import '../../../../services/lifestyle/lifestyle_energy_service.dart';
 import '../../../gate3_interactive/presentation/gate3_user_message_bus.dart';
 import '../../../gate3_interactive/presentation/widgets/sedi_soft_page.dart';
+import 'lifestyle_progress_page.dart';
 
 /// R-133 am.10 / FE-L1 (design board «تغذیه — حساب امروز»): the nutrition page is the DAILY ENERGY ACCOUNT, not a fixed
 /// meal-by-meal plan - what was recorded today, real food ideas for what is left (per time of day, the user's own foods
@@ -200,6 +201,11 @@ class _LifestyleNutritionPageState extends State<LifestyleNutritionPage> {
           _accountCard(account),
           if (!account.withheld) _suggestCard(account),
           _weightCard(),
+          SediCapsuleButton(
+            label: _t('exercise.progress'),
+            primary: true,
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LifestyleProgressPage())),
+          ),
         ],
       ],
     );

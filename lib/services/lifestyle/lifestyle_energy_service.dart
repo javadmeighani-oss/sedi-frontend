@@ -45,4 +45,24 @@ class LifestyleEnergyService {
   Future<ApiResponse<Object>> saveWeight(double kg) {
     return _api.patch<Object>('/auth/me', body: {'weight_kg': kg}, parser: (d) => d ?? true);
   }
+
+  /// `GET /lifestyle/progress` - the change chart (7 / 30 / 90 days).
+  Future<ApiResponse<ProgressView>> fetchProgress(int days) {
+    return _api.get<ProgressView>('/lifestyle/progress', queryParams: {'days': '$days'}, parser: (d) => ProgressView.fromJson(d));
+  }
+
+  /// `POST /lifestyle/report` - what the user did (activity + minutes) and/or the energy before / after (1-5), report-first.
+  Future<ApiResponse<Object>> report({String? activity, int? minutes, int? energyBefore, int? energyAfter}) {
+    return _api.post<Object>(
+      '/lifestyle/report',
+      body: {
+        'channel': 'schedule',
+        if (activity != null && activity.isNotEmpty) 'activity': activity,
+        if (minutes != null) 'minutes': minutes,
+        if (energyBefore != null) 'energy_before': energyBefore,
+        if (energyAfter != null) 'energy_after': energyAfter,
+      },
+      parser: (d) => d ?? true,
+    );
+  }
 }

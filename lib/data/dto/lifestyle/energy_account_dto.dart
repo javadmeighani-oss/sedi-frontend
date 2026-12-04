@@ -90,10 +90,11 @@ class EatOptions {
 
 /// A «how to burn it» option (activity + minutes).
 class BurnOption {
+  final String activity;
   final String name;
   final int minutes;
 
-  const BurnOption({required this.name, required this.minutes});
+  const BurnOption({this.activity = '', required this.name, required this.minutes});
 }
 
 /// The part of `GET /lifestyle/today` the nutrition and exercise pages read: the daily energy account.
@@ -174,7 +175,7 @@ class EnergyAccount {
       burnDone: _int(burn['done_kcal']),
       burnLeft: _int(burn['left_kcal']),
       burnOptions: _list(account['burn_options'])
-          .map((o) => BurnOption(name: _str(o['name']), minutes: _int(o['minutes']) ?? 0))
+          .map((o) => BurnOption(activity: _str(o['activity']), name: _str(o['name']), minutes: _int(o['minutes']) ?? 0))
           .where((o) => o.name.isNotEmpty && o.minutes > 0)
           .toList(),
       line: _str(j['energy_line']),
@@ -182,6 +183,69 @@ class EnergyAccount {
       weekPercent: _int(week['percent']) ?? 0,
       pathStage: _int(j['path_stage']) ?? 0,
       pathStageName: _str(j['path_stage_name']),
+    );
+  }
+}
+
+/// One bucket of the change chart (a day, or a week for long ranges).
+class ProgressPoint {
+  final String day;
+  final int burnKcal;
+  final int minutes;
+  final double? weightKg;
+  final double? energyAvg;
+
+  const ProgressPoint({required this.day, this.burnKcal = 0, this.minutes = 0, this.weightKg, this.energyAvg});
+}
+
+double? _dbl(Object? v) => v is num ? v.toDouble() : null;
+
+/// `GET /lifestyle/progress`: the lifelong ledger read as a chart (activity energy, minutes, weight, energy level).
+class ProgressView {
+  final int days;
+  final int step;
+  final List<ProgressPoint> points;
+  final int burnKcal;
+  final int activeDays;
+  final double? weightChangeKg;
+  final double? energyAvg;
+
+  const ProgressView({
+    this.days = 30,
+    this.step = 1,
+    this.points = const [],
+    this.burnKcal = 0,
+    this.activeDays = 0,
+    this.weightChangeKg,
+    this.energyAvg,
+  });
+
+  bool get hasData => points.any((p) => p.burnKcal > 0 || p.weightKg != null || p.energyAvg != null);
+
+  /// Average activity energy per day over the whole range.
+  int get avgBurnPerDay => days <= 0 ? 0 : (burnKcal / days).round();
+
+  factory ProgressView.fromJson(Object? json) {
+    final j = _map(json);
+    final summary = _map(j['summary']);
+    final points = _list(j['points'])
+        .map((p) => ProgressPoint(
+              day: _str(p['day']),
+              burnKcal: _int(p['burn_kcal']) ?? 0,
+              minutes: _int(p['minutes']) ?? 0,
+              weightKg: _dbl(p['weight_known_kg']) ?? _dbl(p['weight_kg']),
+              energyAvg: _dbl(p['energy_avg']),
+            ))
+        .toList();
+    final withEnergy = points.map((p) => p.energyAvg).whereType<double>().toList();
+    return ProgressView(
+      days: _int(j['days']) ?? 30,
+      step: _int(j['step']) ?? 1,
+      points: points,
+      burnKcal: _int(summary['burn_kcal']) ?? 0,
+      activeDays: _int(summary['active_days']) ?? 0,
+      weightChangeKg: _dbl(summary['weight_change_kg']),
+      energyAvg: withEnergy.isEmpty ? null : withEnergy.reduce((a, b) => a + b) / withEnergy.length,
     );
   }
 }
