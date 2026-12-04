@@ -152,6 +152,7 @@ class _LifestyleNutritionPageState extends State<LifestyleNutritionPage> {
         else ...[
           _accountCard(account),
           if (!account.withheld) _suggestCard(account),
+          _programsBox(),
           SediCapsuleButton(
             label: _t('exercise.progress'),
             primary: true,
@@ -159,6 +160,26 @@ class _LifestyleNutritionPageState extends State<LifestyleNutritionPage> {
           ),
         ],
       ],
+    );
+  }
+
+  /// R-147: nutrition programmes (weight loss / gain, care for a condition ...) are built WITH Sedi in conversation; nothing is
+  /// listed by default. Every programme she completes then appears as its own card with a feedback control (backend
+  /// programme read model, next package).
+  Widget _programsBox() {
+    return SediSoftCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Text(_t('nutrition.programs.title'), style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: SediGlass.inkDeep)),
+          ),
+          Text(_t('nutrition.programs.hint'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: SediGlass.ink)),
+          const SizedBox(height: 10),
+          SediCapsuleButton(label: _t('nutrition.programs.talk'), primary: true, onTap: () => _toChat(_t('nutrition.seed.program'))),
+        ],
+      ),
     );
   }
 

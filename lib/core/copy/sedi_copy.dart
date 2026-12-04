@@ -701,6 +701,14 @@ class SediCopy {
     'exercise.daily.title': {'fa': 'تمرینات روزانه', 'ar': 'التمارين اليومية', 'en': 'Daily exercise'},
     'exercise.proBox.title': {'fa': 'تمرینات حرفه‌ای', 'ar': 'التمارين الاحترافية', 'en': 'Professional training'},
     'exercise.proBox.hint': {'fa': 'برنامهٔ خودت را بساز', 'ar': 'ابنِ برنامجك', 'en': 'Build your own programme'},
+    'nutrition.programs.title': {'fa': 'برنامه‌های تغذیه', 'ar': 'برامج التغذية', 'en': 'Nutrition programmes'},
+    'nutrition.programs.hint': {'fa': 'برنامهٔ خودت را بساز', 'ar': 'ابنِ برنامجك', 'en': 'Build your own programme'},
+    'nutrition.programs.talk': {'fa': 'صحبت با صدی', 'ar': 'تحدّث مع صدي', 'en': 'Talk to Sedi'},
+    'nutrition.seed.program': {
+      'fa': 'می‌خواهم یک برنامهٔ تغذیه بسازم؛ کاهش وزن، افزایش وزن یا مراقبت برای یک بیماری.',
+      'ar': 'أريد بناء برنامج تغذية؛ لإنقاص الوزن أو زيادته أو للعناية بحالة مرضية.',
+      'en': 'I want to build a nutrition programme: weight loss, weight gain or care for a health condition.',
+    },
     'exercise.daily.talk': {'fa': 'صحبت با صدی دربارهٔ تمرین امروز', 'ar': 'تحدّث مع صدي عن تمرين اليوم', 'en': 'Talk to Sedi about the exercise of today'},
     'exercise.seed.daily': {
       'fa': 'می‌خواهم دربارهٔ تمرین امروزم با تو صحبت کنم.',

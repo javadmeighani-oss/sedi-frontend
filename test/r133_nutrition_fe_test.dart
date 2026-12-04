@@ -6,6 +6,7 @@ import 'package:sedi_app/core/locale/sedi_locale_registry.dart';
 import 'package:sedi_app/core/network/api_error.dart';
 import 'package:sedi_app/core/network/api_response.dart';
 import 'package:sedi_app/data/dto/lifestyle/energy_account_dto.dart';
+import 'package:sedi_app/features/gate3_interactive/presentation/gate3_user_message_bus.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_nutrition_page.dart';
 import 'package:sedi_app/services/lifestyle/lifestyle_energy_service.dart';
 
@@ -126,6 +127,21 @@ void main() {
       expect(find.text('ماست و خیار'), findsOneWidget);
       expect(find.text(SediCopy.t('nutrition.weight.title', 'fa')), findsNothing);
       expect(service.calls, contains(startsWith('options:')));
+    });
+
+    testWidgets('the programmes box only invites to build one WITH Sedi (R-147): talk button sends the chat seed', (tester) async {
+      final service = _FakeService();
+      final sent = <String>[];
+      final sub = Gate3UserMessageBus.instance.stream.listen(sent.add);
+      await tester.pumpWidget(MaterialApp(home: LifestyleNutritionPage(service: service)));
+      await tester.pumpAndSettle();
+      expect(find.text(SediCopy.t('nutrition.programs.title', 'fa')), findsOneWidget);
+      final talk = find.text(SediCopy.t('nutrition.programs.talk', 'fa'));
+      await tester.ensureVisible(talk);
+      await tester.tap(talk);
+      await tester.pumpAndSettle();
+      expect(sent.single, SediCopy.t('nutrition.seed.program', 'fa'));
+      sub.cancel(); // not awaited: a real future inside a widget test would wait on the fake clock
     });
 
     testWidgets('tapping a food row adds it to today\'s account', (tester) async {
