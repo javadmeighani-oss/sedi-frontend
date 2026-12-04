@@ -33,7 +33,7 @@ void main() {
     final e = _read(
       'lib/features/lifestyle/presentation/pages/lifestyle_exercise_page.dart',
     );
-    expect(n.contains('LifestyleWeeklyPlanView'), isTrue);
+    expect(n.contains('LifestyleEnergyService'), isTrue); // FE-L1: nutrition is the energy account (R-133 am.10); exercise still uses the weekly view until FE-L2
     expect(e.contains('LifestyleWeeklyPlanView'), isTrue);
 
     expect(LifestyleL10n('en').nutritionChatStarter.isNotEmpty, isTrue);

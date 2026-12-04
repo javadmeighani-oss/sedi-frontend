@@ -87,7 +87,7 @@ void main() {
       final e = File(
         'lib/features/lifestyle/presentation/pages/lifestyle_exercise_page.dart',
       ).readAsStringSync();
-      expect(n.contains('LifestyleWeeklyPlanView'), isTrue);
+      expect(n.contains('LifestyleEnergyService'), isTrue); // FE-L1: nutrition is the energy account (R-133 am.10); exercise still uses the weekly view until FE-L2
       expect(e.contains('LifestyleWeeklyPlanView'), isTrue);
       expect(n.contains('Mon'), isFalse);
       expect(e.contains('Mon'), isFalse);

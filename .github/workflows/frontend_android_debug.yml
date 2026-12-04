@@ -275,6 +275,7 @@ jobs:
             test/composer_keyboard_stable_test.dart \
             test/pilot_ui_v2_chat_test.dart \
             test/r138_plans_fe_test.dart \
+            test/r133_nutrition_fe_test.dart \
             test/pilot_ui_v2_profile_test.dart \
             test/pilot_ui_v2_lifestyle_test.dart \
             test/pilot_ui_v2_schedule_test.dart \
