@@ -13,8 +13,8 @@ class SediGlass {
   /// white (replaces the pistachio page of R-034). Glass layers lift off it by their soft shadow and a hairline ring.
   static const List<Color> pageGradient = [
     Color(0xFFFFFFFF),
-    Color(0xFFF9FAF6),
-    Color(0xFFF4F6F1),
+    Color(0xFFFFFFFF),
+    Color(0xFFFFFFFF),
   ];
   static const List<double> pageStops = [0.0, 0.52, 1.0];
 
@@ -101,7 +101,7 @@ class SediGlass {
       gradient: const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xF5FFFFFF), Color(0xB8F1F4EA)],
+        colors: [Color(0xFFFFFFFF), Color(0xF2F6F8EE)],
       ),
       border: Border.all(color: _white(0.95)),
       boxShadow: [
@@ -116,6 +116,27 @@ class SediGlass {
           blurRadius: 6,
           offset: const Offset(0, 2),
         ),
+      ],
+    );
+  }
+
+  /// Javad 2026-12-05 (phone test): the notification-inbox card - the same glass card but a deeper pistachio tint
+  /// so the cards read clearly on the pure white page. [strong] = unread / needs attention.
+  static BoxDecoration cardGreen(BorderRadius radius, {bool strong = false}) {
+    return BoxDecoration(
+      borderRadius: radius,
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: strong
+            ? const [Color(0xFFF1F7D2), Color(0xFFDCE9A0)]
+            : const [Color(0xFFF6FAE3), Color(0xFFE6EFBC)],
+      ),
+      border: Border.all(color: _white(0.9)),
+      boxShadow: [
+        const BoxShadow(color: Color(0x66B5C77A), blurRadius: 0, spreadRadius: 1),
+        BoxShadow(color: _shadow.withOpacity(0.12), blurRadius: 26, offset: const Offset(0, 10)),
+        BoxShadow(color: _shadow.withOpacity(0.06), blurRadius: 5, offset: const Offset(0, 2)),
       ],
     );
   }

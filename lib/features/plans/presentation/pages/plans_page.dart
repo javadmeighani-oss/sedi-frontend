@@ -61,7 +61,7 @@ class _PlansPageState extends State<PlansPage> {
         Text(
           _t('plans.intro'),
           textAlign: TextAlign.justify,
-          style: const TextStyle(fontSize: 13.5, height: 1.95, color: SediSoft.muted),
+          style: const TextStyle(fontSize: 12.5, height: 1.85, color: SediSoft.muted),
         ),
         if (_loading && plans.isEmpty)
           const Padding(
@@ -82,13 +82,13 @@ class _PlansPageState extends State<PlansPage> {
               Text(
                 _t('plans.what.body'),
                 textAlign: TextAlign.justify,
-                style: const TextStyle(fontSize: 13, height: 1.95, color: SediSoft.muted),
+                style: const TextStyle(fontSize: 12, height: 1.85, color: SediSoft.muted),
               ),
               const SizedBox(height: 8),
               Text(
                 _t('plans.what.free'),
                 textAlign: TextAlign.justify,
-                style: const TextStyle(fontSize: 13, height: 1.95, color: SediSoft.muted),
+                style: const TextStyle(fontSize: 12, height: 1.85, color: SediSoft.muted),
               ),
             ],
           ),
@@ -106,7 +106,7 @@ class _PlansPageState extends State<PlansPage> {
     return Container(
       decoration: isPlus
           ? BoxDecoration(
-              borderRadius: BorderRadius.circular(32),
+              borderRadius: BorderRadius.circular(26),
               border: Border.all(color: SediSoft.accentTop, width: 2),
             )
           : null,
@@ -119,7 +119,7 @@ class _PlansPageState extends State<PlansPage> {
                 Expanded(
                   child: Text(
                     p.name,
-                    style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800, color: SediGlass.inkDeep),
+                    style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: SediGlass.inkDeep),
                   ),
                 ),
                 if (isCurrent)
@@ -128,18 +128,18 @@ class _PlansPageState extends State<PlansPage> {
                   _pill(_t('plans.recommended'), primary: true),
               ],
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 7),
             Text.rich(
               TextSpan(
                 children: [
                   TextSpan(
                     text: big,
-                    style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: Color(0xFF48551F)),
+                    style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w800, color: Color(0xFF48551F)),
                   ),
                   if (!p.unlimited)
                     TextSpan(
                       text: '  ${_t('plans.perDay')}',
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: SediSoft.muted),
+                      style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: SediSoft.muted),
                     ),
                 ],
               ),
@@ -148,12 +148,12 @@ class _PlansPageState extends State<PlansPage> {
             Text(
               _descFor(p.id),
               textAlign: TextAlign.justify,
-              style: const TextStyle(fontSize: 13, height: 1.9, color: SediSoft.muted),
+              style: const TextStyle(fontSize: 12, height: 1.8, color: SediSoft.muted),
             ),
             if (p.id != 'free') ...[
-              const SizedBox(height: 10),
+              const SizedBox(height: 7),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 decoration: SediSoft.dashed(),
                 child: Text(
                   p.hasPrice ? _priceText(p) : _t('plans.price.pending'),
@@ -162,7 +162,7 @@ class _PlansPageState extends State<PlansPage> {
               ),
             ],
             if (upgradable) ...[
-              const SizedBox(height: 12),
+              const SizedBox(height: 9),
               SediCapsuleButton(
                 label: _t(isPlus ? 'plans.upgrade.plus' : 'plans.upgrade.pro'),
                 primary: isPlus,

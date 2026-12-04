@@ -90,8 +90,8 @@ class SediSoftCard extends StatelessWidget {
   const SediSoftCard({
     super.key,
     required this.child,
-    this.padding = const EdgeInsets.all(16),
-    this.radius = 30,
+    this.padding = const EdgeInsets.all(12),
+    this.radius = 24,
     this.onTap,
   });
 
@@ -120,7 +120,7 @@ class SediCapsuleButton extends StatelessWidget {
     required this.label,
     required this.onTap,
     this.primary = false,
-    this.height = 48,
+    this.height = 40,
     this.labelColor,
     this.icon,
   });
@@ -167,7 +167,7 @@ class SediCapsuleButton extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    fontSize: 14.5,
+                    fontSize: 13,
                     fontWeight: primary ? FontWeight.w700 : FontWeight.w600,
                     color: color,
                   ),

@@ -139,31 +139,31 @@ class PlanSummaryCard extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           Row(
             children: [
               SizedBox(
-                width: 76,
-                height: 76,
+                width: 60,
+                height: 60,
                 child: CustomPaint(
                   painter: _RingPainter(fraction: unlimited ? 0 : usage.usedFraction),
                   child: Center(
                     child: Text(
                       unlimited ? _d('${usage.usedToday}') : _d('${usage.usedToday}/$limit'),
                       textDirection: TextDirection.ltr,
-                      style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800, color: SediGlass.inkDeep),
+                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: SediGlass.inkDeep),
                     ),
                   ),
                 ),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 10),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600, color: SediGlass.ink),
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: SediGlass.ink),
                     ),
                     if (reset != null) ...[
                       const SizedBox(height: 4),
@@ -191,13 +191,13 @@ class _RingPainter extends CustomPainter {
     final r = size.width / 2 - 5;
     final track = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 9
+      ..strokeWidth = 7
       ..color = SediSoft.track;
     canvas.drawCircle(c, r, track);
     if (fraction <= 0) return;
     final arc = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 9
+      ..strokeWidth = 7
       ..strokeCap = StrokeCap.round
       ..color = SediSoft.accentDeep;
     canvas.drawArc(Rect.fromCircle(center: c, radius: r), -1.5708, 6.28318 * fraction, false, arc);

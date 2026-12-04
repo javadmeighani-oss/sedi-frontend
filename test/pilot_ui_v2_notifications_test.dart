@@ -37,7 +37,7 @@ void main() {
   });
 
   test('inbox cards are glass with justified text and an unread dot', () {
-    expect(inbox.contains('SediGlass.card(BorderRadius.circular(24)'), isTrue);
+    expect(inbox.contains('SediGlass.cardGreen(BorderRadius.circular(24)'), isTrue);
     expect(inbox.contains('textAlign: TextAlign.justify'), isTrue);
     expect(inbox.contains('keyedLogo: false'), isTrue);
   });

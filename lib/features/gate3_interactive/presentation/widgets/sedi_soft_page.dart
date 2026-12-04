@@ -21,7 +21,7 @@ class SediSoftPage extends StatelessWidget {
     required this.title,
     required this.children,
     this.onRefresh,
-    this.padding = const EdgeInsets.fromLTRB(16, 8, 16, 28),
+    this.padding = const EdgeInsets.fromLTRB(24, 8, 24, 28),
   });
 
   static bool isRtlLanguage(String lang) => lang == 'fa' || lang == 'ar';
@@ -34,7 +34,7 @@ class SediSoftPage extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         for (var i = 0; i < children.length; i++) ...[
-          if (i > 0) const SizedBox(height: 14),
+          if (i > 0) const SizedBox(height: 10),
           children[i],
         ],
       ],
