@@ -700,17 +700,12 @@ class SediCopy {
     'exercise.soon': {'fa': 'به‌زودی', 'ar': 'قريبًا', 'en': 'Soon'},
     'exercise.daily.title': {'fa': 'تمرینات روزانه', 'ar': 'التمارين اليومية', 'en': 'Daily exercise'},
     'exercise.proBox.title': {'fa': 'تمرینات حرفه‌ای', 'ar': 'التمارين الاحترافية', 'en': 'Professional training'},
-    'exercise.proBox.hint': {
-      'fa': 'برنامهٔ فیزیوتراپی یا باشگاه را با صدی در گفتگو یا با صدا بساز؛ بعد از ساخته شدن همین‌جا کارت می‌شود.',
-      'ar': 'أنشئ برنامج العلاج الطبيعي أو النادي مع صدي في المحادثة أو بالصوت؛ وبعد إنشائه يظهر هنا كبطاقة.',
-      'en': 'Set up your physiotherapy or gym programme with Sedi in chat or by voice; once it is made it appears here as a card.',
-    },
-    'exercise.physio.ask': {'fa': 'ساخت برنامه با صدی', 'ar': 'إنشاء البرنامج مع صدي', 'en': 'Build it with Sedi'},
-    'exercise.seed.physio': {'fa': 'می‌خواهم برنامهٔ فیزیوتراپی داشته باشم.', 'ar': 'أريد برنامج علاج طبيعي.', 'en': 'I want a physiotherapy programme.'},
-    'exercise.seed.gym': {
-      'fa': 'می‌خواهم برنامهٔ باشگاه و تمرین حرفه‌ای داشته باشم.',
-      'ar': 'أريد برنامجًا للنادي وتمرينًا احترافيًا.',
-      'en': 'I want a gym and professional training programme.',
+    'exercise.proBox.hint': {'fa': 'برنامهٔ خودت را بساز', 'ar': 'ابنِ برنامجك', 'en': 'Build your own programme'},
+    'exercise.proBox.talk': {'fa': 'صحبت با صدی', 'ar': 'تحدّث مع صدي', 'en': 'Talk to Sedi'},
+    'exercise.seed.pro': {
+      'fa': 'می‌خواهم یک برنامهٔ تمرین حرفه‌ای بسازم؛ فیزیوتراپی، باشگاه یا ورزش دیگر.',
+      'ar': 'أريد بناء برنامج تمرين احترافي؛ علاج طبيعي أو نادٍ أو رياضة أخرى.',
+      'en': 'I want to build a professional training programme: physiotherapy, gym or another sport.',
     },
     'exercise.progress': {'fa': 'پیشرفت و نمودار تغییرات', 'ar': 'التقدّم ومخطط التغيّر', 'en': 'Progress and change chart'},
     'exercise.error': {

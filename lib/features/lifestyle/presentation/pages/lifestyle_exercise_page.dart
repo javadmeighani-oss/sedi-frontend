@@ -297,36 +297,18 @@ class _LifestyleExercisePageState extends State<LifestyleExercisePage> {
 
   // ------------------------------------------------------ professional box
 
-  /// Physiotherapy and gym programmes. No manual setup (R-144): the only action is «build it with Sedi» = a chat seed.
-  /// A programme made in chat becomes a card in this box (backend programme read model, next package).
+  /// R-145: nothing is listed here by default - only Sedi's own invitation. There is NO manual setup: the user talks to Sedi
+  /// (chat or voice) and every exercise she prepares then appears as ITS OWN card (type, time, count, kcal) linked to the
+  /// progress chart (backend programme read model, next package).
   Widget _professionalBox() {
     return SediSoftCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _boxTitle(_t('exercise.proBox.title')),
-          Text(_t('exercise.proBox.hint'), textAlign: TextAlign.justify, style: const TextStyle(fontSize: 12, height: 1.9, color: SediSoft.muted)),
+          Text(_t('exercise.proBox.hint'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: SediGlass.ink)),
           const SizedBox(height: 10),
-          _programRow('exercise.physio', 'exercise.seed.physio'),
-          const SizedBox(height: 8),
-          _programRow('exercise.pro', 'exercise.seed.gym'),
-        ],
-      ),
-    );
-  }
-
-  Widget _programRow(String titleKey, String seedKey) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: SediGlass.outline, width: SediGlass.outlineWidth),
-        color: Colors.white,
-      ),
-      child: Row(
-        children: [
-          Expanded(child: Text(_t(titleKey), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: SediGlass.ink))),
-          SizedBox(width: 132, child: SediCapsuleButton(label: _t('exercise.physio.ask'), height: 34, onTap: () => _toChat(_t(seedKey)))),
+          SediCapsuleButton(label: _t('exercise.proBox.talk'), primary: true, onTap: () => _toChat(_t('exercise.seed.pro'))),
         ],
       ),
     );

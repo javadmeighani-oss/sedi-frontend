@@ -93,12 +93,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('پیاده‌روی'), findsOneWidget);
       expect(find.text('طناب‌زدن'), findsOneWidget);
-      expect(find.text(SediCopy.t('exercise.physio', 'fa')), findsOneWidget);
-      expect(find.text(SediCopy.t('exercise.pro', 'fa')), findsOneWidget);
       expect(find.text('یک پیاده‌روی نرم بعد از شام'), findsOneWidget);
     });
 
-    testWidgets('two separate boxes; programmes are built with Sedi in chat, never by hand (R-144)', (tester) async {
+    testWidgets('two separate boxes; the professional box only invites to talk to Sedi, no cards, no manual setup (R-145)', (tester) async {
       final svc = _FakeService();
       final sent = <String>[];
       final sub = Gate3UserMessageBus.instance.stream.listen(sent.add);
@@ -108,10 +106,13 @@ void main() {
       expect(find.text(SediCopy.t('exercise.proBox.title', 'fa')), findsOneWidget);
       expect(find.byType(TextField), findsNothing);
       expect(find.text(SediCopy.t('exercise.soon', 'fa')), findsNothing);
-      await tester.ensureVisible(find.text(SediCopy.t('exercise.physio.ask', 'fa')).first);
-      await tester.tap(find.text(SediCopy.t('exercise.physio.ask', 'fa')).first);
+      expect(find.text(SediCopy.t('exercise.physio', 'fa')), findsNothing);
+      expect(find.text(SediCopy.t('exercise.pro', 'fa')), findsNothing);
+      expect(find.text(SediCopy.t('exercise.proBox.hint', 'fa')), findsOneWidget);
+      await tester.ensureVisible(find.text(SediCopy.t('exercise.proBox.talk', 'fa')));
+      await tester.tap(find.text(SediCopy.t('exercise.proBox.talk', 'fa')));
       await tester.pumpAndSettle();
-      expect(sent.single, SediCopy.t('exercise.seed.physio', 'fa'));
+      expect(sent.single, SediCopy.t('exercise.seed.pro', 'fa'));
       sub.cancel(); // not awaited: a real future inside a widget test would wait on the fake clock
     });
 
@@ -180,7 +181,7 @@ void main() {
       for (final k in const [
         'exercise.title', 'exercise.goal', 'exercise.left', 'exercise.reached', 'exercise.options.title', 'exercise.done',
         'exercise.notNow', 'exercise.energy.title', 'exercise.physio', 'exercise.pro', 'exercise.soon', 'exercise.progress',
-        'exercise.daily.title', 'exercise.proBox.title', 'exercise.proBox.hint', 'exercise.physio.ask', 'exercise.seed.physio', 'exercise.seed.gym',
+        'exercise.daily.title', 'exercise.proBox.title', 'exercise.proBox.hint', 'exercise.proBox.talk', 'exercise.seed.pro',
         'progress.title', 'progress.chart.title', 'progress.legend.burn', 'progress.legend.weight', 'progress.see.empty',
       ]) {
         for (final l in const ['fa', 'ar', 'en']) {
