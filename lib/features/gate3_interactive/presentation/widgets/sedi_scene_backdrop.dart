@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/sedi_glass.dart';
 
-/// A3 / A2 scene background. Pilot V1 (R-034, REVISES D-085 "flat sage, no gradients"): a soft pistachio vertical
-/// gradient with two faint pistachio lights, so the glass layers above it have something to blur and lift off.
+/// A3 / A2 scene background. R-139 (Javad 2026-12-05): WHITE page - a soft white vertical gradient (was pistachio, R-034)
+/// with two very faint pistachio lights, so the glass layers above it still lift off.
 /// Still calm and eye-comfortable. Presentation only.
 class SediSceneBackdrop extends StatelessWidget {
   const SediSceneBackdrop({super.key});
@@ -25,12 +25,12 @@ class SediSceneBackdrop extends StatelessWidget {
           Positioned(
             left: -60,
             top: 330,
-            child: _Light(size: 240, color: Color(0x8CB5CF5E)),
+            child: _Light(size: 240, color: Color(0x1FB5CF5E)),
           ),
           Positioned(
             right: -80,
             top: 560,
-            child: _Light(size: 260, color: Color(0x618FAE3E)),
+            child: _Light(size: 260, color: Color(0x168FAE3E)),
           ),
         ],
       ),

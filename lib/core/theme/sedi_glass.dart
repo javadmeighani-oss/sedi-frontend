@@ -9,11 +9,12 @@ import 'package:flutter/material.dart';
 class SediGlass {
   SediGlass._();
 
-  /// Soft pistachio page: a vertical gradient (replaces the flat Soft Sage page on the chat scene).
+  /// R-139 (Javad 2026-12-05): every page is WHITE - a vertical gradient from pure white to a barely tinted
+  /// white (replaces the pistachio page of R-034). Glass layers lift off it by their soft shadow and a hairline ring.
   static const List<Color> pageGradient = [
-    Color(0xFFE6EBCB),
-    Color(0xFFD6DDB0),
-    Color(0xFFC8D197),
+    Color(0xFFFFFFFF),
+    Color(0xFFF9FAF6),
+    Color(0xFFF4F6F1),
   ];
   static const List<double> pageStops = [0.0, 0.52, 1.0];
 
@@ -23,6 +24,13 @@ class SediGlass {
 
   /// Soft olive shadow tint (72,85,31).
   static const Color _shadow = Color(0xFF48551F);
+
+  /// R-140: a 1-dp pistachio-grey ring so glass edges stay readable on the white page.
+  static const BoxShadow _ring = BoxShadow(
+    color: Color(0x4DC8D0AA),
+    blurRadius: 0,
+    spreadRadius: 1,
+  );
 
   static Color _white(double opacity) => Colors.white.withOpacity(opacity);
 
@@ -52,6 +60,7 @@ class SediGlass {
       ),
       border: Border.all(color: _white(0.62)),
       boxShadow: [
+        _ring,
         BoxShadow(
           color: _shadow.withOpacity(0.13),
           blurRadius: 22,
@@ -89,17 +98,23 @@ class SediGlass {
   static BoxDecoration card(BorderRadius radius, {bool strong = false}) {
     return BoxDecoration(
       borderRadius: radius,
-      gradient: LinearGradient(
+      gradient: const LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: strong ? [_white(0.52), _white(0.20)] : [_white(0.42), _white(0.14)],
+        colors: [Color(0xF5FFFFFF), Color(0xB8F1F4EA)],
       ),
-      border: Border.all(color: _white(strong ? 0.78 : 0.70)),
+      border: Border.all(color: _white(0.95)),
       boxShadow: [
+        _ring,
         BoxShadow(
-          color: _shadow.withOpacity(strong ? 0.16 : 0.13),
-          blurRadius: strong ? 34 : 30,
+          color: _shadow.withOpacity(strong ? 0.12 : 0.10),
+          blurRadius: 34,
           offset: const Offset(0, 14),
+        ),
+        BoxShadow(
+          color: _shadow.withOpacity(0.06),
+          blurRadius: 6,
+          offset: const Offset(0, 2),
         ),
       ],
     );
@@ -116,6 +131,7 @@ class SediGlass {
       ),
       border: Border.all(color: _white(0.78)),
       boxShadow: [
+        _ring,
         BoxShadow(
           color: _shadow.withOpacity(0.20),
           blurRadius: 34,
@@ -140,6 +156,7 @@ class SediGlass {
         bottom: BorderSide(color: _white(0.82)),
       ),
       boxShadow: [
+        _ring,
         BoxShadow(
           color: _shadow.withOpacity(0.22),
           blurRadius: 38,
@@ -160,6 +177,7 @@ class SediGlass {
       ),
       border: Border.all(color: _white(0.85)),
       boxShadow: [
+        _ring,
         BoxShadow(
           color: _shadow.withOpacity(0.16),
           blurRadius: 18,
@@ -180,6 +198,7 @@ class SediGlass {
       ),
       border: Border.all(color: _white(0.9)),
       boxShadow: [
+        _ring,
         BoxShadow(
           color: _shadow.withOpacity(0.16),
           blurRadius: 16,
