@@ -56,13 +56,13 @@ class SediGlass {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [_white(0.34), _white(0.10)],
+        colors: const [Color(0xFFFFFFFF), Color(0xFFFBFCF8)],
       ),
       border: Border.all(color: _white(0.62)),
       boxShadow: [
         _ring,
         BoxShadow(
-          color: _shadow.withOpacity(0.13),
+          color: _shadow.withOpacity(0.08),
           blurRadius: 22,
           offset: const Offset(0, 8),
         ),
@@ -107,7 +107,7 @@ class SediGlass {
       boxShadow: [
         _ring,
         BoxShadow(
-          color: _shadow.withOpacity(strong ? 0.12 : 0.10),
+          color: _shadow.withOpacity(strong ? 0.09 : 0.07),
           blurRadius: 34,
           offset: const Offset(0, 14),
         ),
@@ -148,13 +148,13 @@ class SediGlass {
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [_white(0.62), _white(0.26)],
+        colors: const [Color(0xFFFFFFFF), Color(0xFFF8FAF3)],
       ),
       border: Border.all(color: _white(0.78)),
       boxShadow: [
         _ring,
         BoxShadow(
-          color: _shadow.withOpacity(0.20),
+          color: _shadow.withOpacity(0.12),
           blurRadius: 34,
           offset: const Offset(0, 14),
         ),
@@ -169,7 +169,7 @@ class SediGlass {
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [_white(0.58), _white(0.26)],
+        colors: const [Color(0xFFFFFFFF), Color(0xFFF8FAF3)],
       ),
       border: Border(
         left: BorderSide(color: _white(0.82)),
@@ -179,7 +179,7 @@ class SediGlass {
       boxShadow: [
         _ring,
         BoxShadow(
-          color: _shadow.withOpacity(0.22),
+          color: _shadow.withOpacity(0.13),
           blurRadius: 38,
           offset: const Offset(0, 16),
         ),
@@ -194,13 +194,13 @@ class SediGlass {
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: strong ? [_white(0.78), _white(0.40)] : [_white(0.66), _white(0.28)],
+        colors: const [Color(0xFFFFFFFF), Color(0xFFF6F8F0)],
       ),
       border: Border.all(color: _white(0.85)),
       boxShadow: [
         _ring,
         BoxShadow(
-          color: _shadow.withOpacity(0.16),
+          color: _shadow.withOpacity(0.09),
           blurRadius: 18,
           offset: const Offset(0, 8),
         ),
@@ -215,13 +215,13 @@ class SediGlass {
       gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [_white(0.78), _white(0.30)],
+        colors: const [Color(0xFFFFFFFF), Color(0xFFF5F8EE)],
       ),
       border: Border.all(color: _white(0.9)),
       boxShadow: [
         _ring,
         BoxShadow(
-          color: _shadow.withOpacity(0.16),
+          color: _shadow.withOpacity(0.09),
           blurRadius: 16,
           offset: const Offset(0, 8),
         ),
@@ -262,7 +262,7 @@ class SediGlass {
       border: Border.all(color: _white(0.9), width: 1.2),
       boxShadow: [
         BoxShadow(
-          color: _shadow.withOpacity(0.16),
+          color: _shadow.withOpacity(0.09),
           spreadRadius: 1,
         ),
       ],

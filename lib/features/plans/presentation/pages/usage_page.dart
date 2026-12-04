@@ -103,7 +103,10 @@ class PlanSummaryCard extends StatelessWidget {
   final UsageView usage;
   final String lang;
 
-  const PlanSummaryCard({super.key, required this.usage, required this.lang});
+  /// Optional controls drawn INSIDE the card under the ring (the profile card holds its two buttons here - Javad 2026-12-05).
+  final Widget? footer;
+
+  const PlanSummaryCard({super.key, required this.usage, required this.lang, this.footer});
 
   String _d(String s) => CalendarDateMath.localizeDigitsForLanguage(s, lang);
 
@@ -174,6 +177,7 @@ class PlanSummaryCard extends StatelessWidget {
               ),
             ],
           ),
+          if (footer != null) ...[const SizedBox(height: 10), footer!],
         ],
       ),
     );
@@ -240,31 +244,29 @@ class _ProfilePlanCardState extends State<ProfilePlanCard> {
   Widget build(BuildContext context) {
     final usage = _usage;
     if (usage == null) return const SizedBox.shrink();
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PlanSummaryCard(usage: usage, lang: _lang),
-        const SizedBox(height: 10),
-        Row(
-          children: [
-            Expanded(
-              child: SediCapsuleButton(
-                label: SediCopy.t('usage.seePlans', _lang),
-                primary: true,
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PlansPage())),
-              ),
+    return PlanSummaryCard(
+      usage: usage,
+      lang: _lang,
+      footer: Row(
+        children: [
+          Expanded(
+            child: SediCapsuleButton(
+              label: SediCopy.t('usage.seePlans', _lang),
+              primary: true,
+              height: 36,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PlansPage())),
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: SediCapsuleButton(
-                label: SediCopy.t('usage.title', _lang),
-                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const UsagePage())),
-              ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: SediCapsuleButton(
+              label: SediCopy.t('usage.title', _lang),
+              height: 36,
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const UsagePage())),
             ),
-          ],
-        ),
-        const SizedBox(height: 12),
-      ],
+          ),
+        ],
+      ),
     );
   }
 }
