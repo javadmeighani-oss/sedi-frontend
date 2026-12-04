@@ -85,6 +85,10 @@ android {
         }
         release {
             signingConfig signingConfigs.debug
+            // R-135 S0: smaller release (R8 code shrink + resource shrink); measured by the manual size-report workflow. Debug builds are unchanged.
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
         }
     }
 }
