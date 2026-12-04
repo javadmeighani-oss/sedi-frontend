@@ -701,6 +701,12 @@ class SediCopy {
     'exercise.daily.title': {'fa': 'تمرینات روزانه', 'ar': 'التمارين اليومية', 'en': 'Daily exercise'},
     'exercise.proBox.title': {'fa': 'تمرینات حرفه‌ای', 'ar': 'التمارين الاحترافية', 'en': 'Professional training'},
     'exercise.proBox.hint': {'fa': 'برنامهٔ خودت را بساز', 'ar': 'ابنِ برنامجك', 'en': 'Build your own programme'},
+    'exercise.daily.talk': {'fa': 'صحبت با صدی دربارهٔ تمرین امروز', 'ar': 'تحدّث مع صدي عن تمرين اليوم', 'en': 'Talk to Sedi about the exercise of today'},
+    'exercise.seed.daily': {
+      'fa': 'می‌خواهم دربارهٔ تمرین امروزم با تو صحبت کنم.',
+      'ar': 'أريد أن أتحدّث معك عن تمريني اليوم.',
+      'en': 'I want to talk to you about my exercise today.',
+    },
     'exercise.proBox.talk': {'fa': 'صحبت با صدی', 'ar': 'تحدّث مع صدي', 'en': 'Talk to Sedi'},
     'exercise.seed.pro': {
       'fa': 'می‌خواهم یک برنامهٔ تمرین حرفه‌ای بسازم؛ فیزیوتراپی، باشگاه یا ورزش دیگر.',

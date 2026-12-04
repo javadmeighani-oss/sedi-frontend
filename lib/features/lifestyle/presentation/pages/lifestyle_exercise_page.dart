@@ -144,6 +144,10 @@ class _LifestyleExercisePageState extends State<LifestyleExercisePage> {
           if (active && a.burnOptions.isNotEmpty) ...[_hairline(), _optionsSection(a)],
           if (active && a.coach.isNotEmpty && !_gentleDismissed) ...[_hairline(), _gentleSection(a)],
           if (active) ...[_hairline(), _energySection()],
+          if (a.state != 'needs') ...[
+            const SizedBox(height: 12),
+            SediCapsuleButton(label: _t('exercise.daily.talk'), onTap: () => _toChat(_t('exercise.seed.daily'))),
+          ],
         ],
       ),
     );

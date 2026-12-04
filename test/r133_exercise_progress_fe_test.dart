@@ -116,6 +116,23 @@ void main() {
       sub.cancel(); // not awaited: a real future inside a widget test would wait on the fake clock
     });
 
+    testWidgets('the daily box always offers «talk to Sedi» (active and withheld states), not duplicated in needs', (tester) async {
+      final sent = <String>[];
+      final sub = Gate3UserMessageBus.instance.stream.listen(sent.add);
+      await tester.pumpWidget(_host(LifestyleExercisePage(service: _FakeService())));
+      await tester.pumpAndSettle();
+      final talk = find.text(SediCopy.t('exercise.daily.talk', 'fa'));
+      await tester.ensureVisible(talk);
+      await tester.tap(talk);
+      await tester.pumpAndSettle();
+      expect(sent.single, SediCopy.t('exercise.seed.daily', 'fa'));
+      sub.cancel(); // not awaited: a real future inside a widget test would wait on the fake clock
+      await tester.pumpWidget(_host(LifestyleExercisePage(key: UniqueKey(), service: _FakeService(today: {'energy': {'state': 'needs'}, 'energy_line': 'x'}))));
+      await tester.pumpAndSettle();
+      expect(find.text(SediCopy.t('exercise.daily.talk', 'fa')), findsNothing);
+      expect(find.text(SediCopy.t('exercise.needsBtn', 'fa')), findsOneWidget);
+    });
+
     testWidgets('tap an option then «done» logs activity + minutes in the same ledger', (tester) async {
       final svc = _FakeService();
       await tester.pumpWidget(_host(LifestyleExercisePage(service: svc)));
@@ -181,7 +198,7 @@ void main() {
       for (final k in const [
         'exercise.title', 'exercise.goal', 'exercise.left', 'exercise.reached', 'exercise.options.title', 'exercise.done',
         'exercise.notNow', 'exercise.energy.title', 'exercise.physio', 'exercise.pro', 'exercise.soon', 'exercise.progress',
-        'exercise.daily.title', 'exercise.proBox.title', 'exercise.proBox.hint', 'exercise.proBox.talk', 'exercise.seed.pro',
+        'exercise.daily.title', 'exercise.proBox.title', 'exercise.proBox.hint', 'exercise.proBox.talk', 'exercise.seed.pro', 'exercise.daily.talk', 'exercise.seed.daily',
         'progress.title', 'progress.chart.title', 'progress.legend.burn', 'progress.legend.weight', 'progress.see.empty',
       ]) {
         for (final l in const ['fa', 'ar', 'en']) {
