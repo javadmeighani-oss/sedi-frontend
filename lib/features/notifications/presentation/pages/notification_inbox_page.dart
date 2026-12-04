@@ -806,7 +806,7 @@ class _NotificationInboxPageState extends State<NotificationInboxPage> {
         },
         child: Container(
         padding: const EdgeInsets.all(14),
-        decoration: SediGlass.card(BorderRadius.circular(24), strong: displayAttention),
+        decoration: SediGlass.cardGreen(BorderRadius.circular(24), strong: displayAttention),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

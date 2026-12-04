@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/theme/sedi_glass.dart';
 
 /// Shared A3 destination Back control.
 ///
@@ -43,7 +44,10 @@ class A3PageAppBar extends StatelessWidget implements PreferredSizeWidget {
     return AppBar(
       leading: const A3BackButton(),
       title: title,
-      backgroundColor: backgroundColor,
+      // R-143: a transparent bar over scrolling content let the text bleed through; on the white page it becomes a frosted white bar.
+      backgroundColor: backgroundColor == Colors.transparent ? SediGlass.frostedBar : backgroundColor,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
       foregroundColor: foregroundColor,
       elevation: 0,
       actions: actions,

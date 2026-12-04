@@ -115,10 +115,8 @@ void main() {
     final svc = File(
       'lib/services/lifestyle/lifestyle_weekly_plan_service.dart',
     ).readAsStringSync();
-    expect(n.contains('LifestyleWeeklyPlanView'), isTrue);
-    expect(n.contains('LifestyleWeeklyDomain.nutrition'), isTrue);
-    expect(e.contains('LifestyleWeeklyPlanView'), isTrue);
-    expect(e.contains('LifestyleWeeklyDomain.exercise'), isTrue);
+    expect(n.contains('LifestyleEnergyService'), isTrue); // FE-L1: nutrition is the energy account (R-133 am.10)
+    expect(e.contains('LifestyleEnergyService'), isTrue); // FE-L2: exercise is the burn side of the same energy account
     expect(view.contains('LifestyleWeeklyPlanService'), isTrue);
     expect(view.contains('openLifestyleChat'), isTrue);
     expect(view.contains('noNutrition'), isTrue);

@@ -31,7 +31,7 @@ class LifestylePage extends StatefulWidget {
 }
 
 class _LifestylePageState extends State<LifestylePage> {
-  static const Color _canvas = Color(0xFFDCE0C0); // Soft Sage (= A3DestinationSurface.canvas)
+  static const Color _canvas = Color(0xFFFFFFFF); // R-139 white page (= A3DestinationSurface.canvas)
 
   static const double _todayHeight = 140;
   static const double _gap = 12;

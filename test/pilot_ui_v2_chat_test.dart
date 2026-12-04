@@ -112,13 +112,14 @@ void main() {
     expect(b.contains('tileSize = 58'), isTrue);
   });
 
-  test('the scene is a soft pistachio gradient, not a flat colour', () {
+  test('the scene is PURE white (R-139, phone test): no tinted stop, no coloured lights', () {
     final bd = _read('lib/features/gate3_interactive/presentation/widgets/sedi_scene_backdrop.dart');
     expect(bd.contains('LinearGradient'), isTrue);
     expect(bd.contains('ColoredBox'), isFalse);
     final glass = _read('lib/core/theme/sedi_glass.dart');
-    expect(glass.contains('0xFFE6EBCB'), isTrue);
-    expect(glass.contains('0xFFC8D197'), isTrue);
+    expect(glass.contains('0xFFFFFFFF'), isTrue);
+    expect(glass.contains('0xFFF4F6F1'), isFalse);
+    expect(bd.contains('_Light'), isFalse);
   });
 
   test('the logo keeps the real wordmark at 68 % of the sphere', () {

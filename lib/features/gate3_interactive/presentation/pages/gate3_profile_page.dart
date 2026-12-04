@@ -19,6 +19,7 @@ import '../gate3_localization.dart';
 import '../gate3_memory_l10n.dart';
 import '../profile_language_change.dart';
 import 'gate3_memory_page.dart';
+import '../../../plans/presentation/pages/usage_page.dart';
 import '../widgets/a3_destination_surface.dart';
 import '../widgets/a3_page_app_bar.dart';
 import '../widgets/gate3_profile_memory_control.dart';
@@ -248,7 +249,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                   builder: (context, box) {
                     return SingleChildScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(16, top, 16, 20),
+                      padding: EdgeInsets.fromLTRB(24, top, 24, 20),
                       child: ConstrainedBox(
                         // Everything fits one screen; the scroll only exists for the keyboard and tiny screens.
                         constraints: BoxConstraints(
@@ -277,7 +278,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                               child: _glassCard(
                                 strong: true,
                                 padding:
-                                    const EdgeInsets.fromLTRB(16, 16, 16, 14),
+                                    const EdgeInsets.fromLTRB(12, 10, 12, 10),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -288,7 +289,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                                           child: Text(
                                             _me?.name ?? '—',
                                             style: const TextStyle(
-                                              fontSize: 24,
+                                              fontSize: 20,
                                               fontWeight: FontWeight.w800,
                                               color: AppTheme.textPrimary,
                                             ),
@@ -305,7 +306,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 14),
+                                    const SizedBox(height: 8),
                                     Row(
                                       children: [
                                         _factTile(
@@ -333,23 +334,25 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 12),
+                                    const SizedBox(height: 8),
                                     _phoneCard(l10n),
                                   ],
                                 ),
                               ),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 9),
                             _buildSummaryCard(l10n),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 9),
+                            const ProfilePlanCard(),
+                            const SizedBox(height: 9),
                             // R-130: home / work points for «near me» searches
                             _glassCard(
-                              padding: const EdgeInsets.all(16),
+                              padding: const EdgeInsets.all(12),
                               child: UserPlacesCard(l10n: l10n),
                             ),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 9),
                             const Gate3ProfileMemoryControl(),
-                            const SizedBox(height: 12),
+                            const SizedBox(height: 9),
                             _logoutButton(l10n),
                           ],
                         ),
@@ -371,7 +374,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
     required EdgeInsets padding,
     bool strong = false,
   }) {
-    final radius = BorderRadius.circular(30);
+    final radius = BorderRadius.circular(24);
     return SediGlass.blur(
       radius: radius,
       sigma: 18,
@@ -391,13 +394,13 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
     VoidCallback? onTap,
   }) {
     final tile = Container(
-      padding: const EdgeInsets.fromLTRB(6, 12, 6, 10),
+      padding: const EdgeInsets.fromLTRB(4, 8, 4, 7),
       decoration: SediGlass.tile(),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          leading ?? Icon(icon, size: 28, color: SediGlass.ink),
-          const SizedBox(height: 7),
+          leading ?? Icon(icon, size: 22, color: SediGlass.ink),
+          const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Row(
@@ -408,7 +411,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                   maxLines: 1,
                   textDirection: forceLtr ? TextDirection.ltr : null,
                   style: const TextStyle(
-                    fontSize: 13.5,
+                    fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: SediGlass.ink,
                   ),
@@ -534,7 +537,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
     required IconData icon,
     required String tooltip,
     required VoidCallback? onTap,
-    double size = 40,
+    double size = 34,
   }) {
     return Tooltip(
       message: tooltip,
@@ -619,7 +622,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
   }
 
   Widget _logoutButton(Gate3Localization l10n) {
-    final radius = BorderRadius.circular(28);
+    final radius = BorderRadius.circular(22);
     return SediGlass.blur(
       radius: radius,
       sigma: 14,
@@ -629,7 +632,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
           onTap: () => AuthHelper.performLogout(context: context),
           borderRadius: radius,
           child: Container(
-            height: 56,
+            height: 44,
             decoration: SediGlass.card(radius),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -640,7 +643,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                 Text(
                   l10n.logoutApp,
                   style: const TextStyle(
-                    fontSize: 14.5,
+                    fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: SediPalette.skin700,
                   ),
@@ -985,15 +988,15 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
     final text = _canonicalSummary.trim();
     final body = text.isEmpty ? l10n.userSummaryEmpty : text;
     return _glassCard(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
               Container(
-                width: 36,
-                height: 36,
+                width: 30,
+                height: 30,
                 decoration: SediGlass.tile(),
                 child: const Icon(Icons.auto_awesome_outlined,
                     size: 21, color: SediGlass.ink),
@@ -1064,7 +1067,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
             textAlign: TextAlign.justify,
             style: const TextStyle(
               color: AppTheme.textSecondary,
-              fontSize: 13.5,
+              fontSize: 12.5,
               fontWeight: FontWeight.w500,
               height: 1.75,
             ),

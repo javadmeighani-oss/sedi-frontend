@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sedi_app/core/locale/sedi_locale_controller.dart';
 import 'package:sedi_app/core/network/api_response.dart';
 import 'package:sedi_app/core/theme/app_theme.dart';
+import 'package:sedi_app/core/theme/sedi_glass.dart';
 import 'package:sedi_app/data/dto/device_public_info.dart';
 import 'package:sedi_app/data/dto/devices_list_response.dart';
 import 'package:sedi_app/data/repositories/devices_repository.dart';
@@ -285,9 +286,9 @@ void main() {
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
     expect(scaffold.backgroundColor, A3DestinationSurface.canvas);
 
-    // pilot V1: the bar floats transparent over the soft pistachio scene (R-034)
+    // R-143: the bar is a frosted white strip over the pure white page (was transparent, R-034)
     final appBar = tester.widget<AppBar>(find.byType(AppBar));
-    expect(appBar.backgroundColor, Colors.transparent);
+    expect(appBar.backgroundColor, SediGlass.frostedBar);
 
     expect(find.text('Connect'), findsOneWidget);
     expect(find.textContaining('Last sync'), findsWidgets);

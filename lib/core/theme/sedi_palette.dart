@@ -38,9 +38,9 @@ class SediPalette {
   static const Color earth800 = Color(0xFF493C2D);
 
   // Soft Sage (D-085, Javad picked option F): low-saturation tints of Pistachio -
-  // a flat, eye-comfortable page colour (brightness ~0.72; not white, not dark).
-  static const Color sagePage = Color(0xFFDCE0C0);
-  static const Color sageSurface = Color(0xFFECEFD6);
+  // R-139 (Javad 2026-12-05): every page is WHITE now; the surface is a very light pistachio tint.
+  static const Color sagePage = Color(0xFFFFFFFF);
+  static const Color sageSurface = Color(0xFFF7F9EC);
   static const Color sageInput = Color(0xFFE2E6C8);
   static const Color sageFill = Color(0xFFCBD2A5);
   static const Color sageLine = Color(0xFFB4BC8A);
