@@ -8,6 +8,8 @@ import '../auth/auth_refresh_service.dart';
 import '../auth/auth_service.dart';
 import '../auth/auth_session_manager.dart';
 import '../config/app_config.dart';
+import '../locale/sedi_locale_controller.dart';
+import '../plans/plan_limit_box.dart';
 import 'api_error.dart';
 import 'api_response.dart';
 
@@ -480,6 +482,19 @@ class ApiClient {
             ? ApiError(
                 code: 'PARSE_ERROR', message: 'Failed to parse success payload')
             : null,
+        statusCode: response.statusCode,
+      );
+    }
+
+    // R-138: the daily allowance of specialist tasks is used up -> one friendly box (fail-open), friendly error text.
+    if (PlanLimitBox.isLimitBody(response.statusCode, json)) {
+      PlanLimitBox.report(json);
+      return ApiResponse<T>(
+        ok: false,
+        error: ApiError(
+          code: '${json['detail']}',
+          message: PlanLimitBox.messageFor(json, SediLocaleController.instance.languageCode),
+        ),
         statusCode: response.statusCode,
       );
     }

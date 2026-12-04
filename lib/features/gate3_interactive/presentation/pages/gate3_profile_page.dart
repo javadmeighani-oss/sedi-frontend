@@ -19,6 +19,7 @@ import '../gate3_localization.dart';
 import '../gate3_memory_l10n.dart';
 import '../profile_language_change.dart';
 import 'gate3_memory_page.dart';
+import '../../../plans/presentation/pages/usage_page.dart';
 import '../widgets/a3_destination_surface.dart';
 import '../widgets/a3_page_app_bar.dart';
 import '../widgets/gate3_profile_memory_control.dart';
@@ -342,6 +343,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                             const SizedBox(height: 12),
                             _buildSummaryCard(l10n),
                             const SizedBox(height: 12),
+                            const ProfilePlanCard(),
                             // R-130: home / work points for «near me» searches
                             _glassCard(
                               padding: const EdgeInsets.all(16),
