@@ -28,12 +28,13 @@ class SediGlass {
   /// Soft olive shadow tint (72,85,31).
   static const Color _shadow = Color(0xFF48551F);
 
-  /// R-140: a 1-dp pistachio-grey ring so glass edges stay readable on the white page.
-  static const BoxShadow _ring = BoxShadow(
-    color: Color(0x4DC8D0AA),
-    blurRadius: 0,
-    spreadRadius: 1,
-  );
+  /// R-144 (Javad 2026-12-05): every card/panel has the same BOLD olive outline (like the plan card) and only a thin,
+  /// neutral lift - the big blurred olive shadows made the white page look hazy green.
+  static const Color outline = Color(0xFFB4BC8A);
+  static const double outlineWidth = 1.4;
+  static const BoxShadow _lift = BoxShadow(color: Color(0x123C481E), blurRadius: 8, offset: Offset(0, 3));
+
+  static Border _edge([Color color = outline]) => Border.all(color: color, width: outlineWidth);
 
   static Color _white(double opacity) => Colors.white.withOpacity(opacity);
 
@@ -61,15 +62,8 @@ class SediGlass {
         end: Alignment.bottomRight,
         colors: const [Color(0xFFFFFFFF), Color(0xFFFBFCF8)],
       ),
-      border: Border.all(color: _white(0.62)),
-      boxShadow: [
-        _ring,
-        BoxShadow(
-          color: _shadow.withOpacity(0.08),
-          blurRadius: 22,
-          offset: const Offset(0, 8),
-        ),
-      ],
+      border: _edge(const Color(0xFFD3D9B4)),
+      boxShadow: const [_lift],
     );
   }
 
@@ -86,14 +80,8 @@ class SediGlass {
         end: Alignment.bottomRight,
         colors: [doctorTintTop.withOpacity(0.86), doctorTintBottom.withOpacity(0.62)],
       ),
-      border: Border.all(color: const Color(0xFFC9DCFA)),
-      boxShadow: [
-        BoxShadow(
-          color: _shadow.withOpacity(0.11),
-          blurRadius: 20,
-          offset: const Offset(0, 7),
-        ),
-      ],
+      border: Border.all(color: const Color(0xFFA9C4F0), width: outlineWidth),
+      boxShadow: const [_lift],
     );
   }
 
@@ -106,20 +94,8 @@ class SediGlass {
         end: Alignment.bottomRight,
         colors: [Color(0xFFFFFFFF), Color(0xF2F6F8EE)],
       ),
-      border: Border.all(color: _white(0.95)),
-      boxShadow: [
-        _ring,
-        BoxShadow(
-          color: _shadow.withOpacity(strong ? 0.09 : 0.07),
-          blurRadius: 34,
-          offset: const Offset(0, 14),
-        ),
-        BoxShadow(
-          color: _shadow.withOpacity(0.06),
-          blurRadius: 6,
-          offset: const Offset(0, 2),
-        ),
-      ],
+      border: _edge(),
+      boxShadow: const [_lift],
     );
   }
 
@@ -135,12 +111,8 @@ class SediGlass {
             ? const [Color(0xFFF1F7D2), Color(0xFFDCE9A0)]
             : const [Color(0xFFF6FAE3), Color(0xFFE6EFBC)],
       ),
-      border: Border.all(color: _white(0.9)),
-      boxShadow: [
-        const BoxShadow(color: Color(0x66B5C77A), blurRadius: 0, spreadRadius: 1),
-        BoxShadow(color: _shadow.withOpacity(0.12), blurRadius: 26, offset: const Offset(0, 10)),
-        BoxShadow(color: _shadow.withOpacity(0.06), blurRadius: 5, offset: const Offset(0, 2)),
-      ],
+      border: _edge(const Color(0xFF9FB45A)),
+      boxShadow: const [_lift],
     );
   }
 
@@ -153,15 +125,8 @@ class SediGlass {
         end: Alignment.bottomCenter,
         colors: const [Color(0xFFFFFFFF), Color(0xFFF8FAF3)],
       ),
-      border: Border.all(color: _white(0.78)),
-      boxShadow: [
-        _ring,
-        BoxShadow(
-          color: _shadow.withOpacity(0.12),
-          blurRadius: 34,
-          offset: const Offset(0, 14),
-        ),
-      ],
+      border: _edge(),
+      boxShadow: const [_lift],
     );
   }
 
@@ -174,19 +139,12 @@ class SediGlass {
         end: Alignment.bottomCenter,
         colors: const [Color(0xFFFFFFFF), Color(0xFFF8FAF3)],
       ),
-      border: Border(
-        left: BorderSide(color: _white(0.82)),
-        right: BorderSide(color: _white(0.82)),
-        bottom: BorderSide(color: _white(0.82)),
+      border: const Border(
+        left: BorderSide(color: outline, width: outlineWidth),
+        right: BorderSide(color: outline, width: outlineWidth),
+        bottom: BorderSide(color: outline, width: outlineWidth),
       ),
-      boxShadow: [
-        _ring,
-        BoxShadow(
-          color: _shadow.withOpacity(0.13),
-          blurRadius: 38,
-          offset: const Offset(0, 16),
-        ),
-      ],
+      boxShadow: const [_lift],
     );
   }
 
@@ -199,15 +157,22 @@ class SediGlass {
         end: Alignment.bottomCenter,
         colors: const [Color(0xFFFFFFFF), Color(0xFFF6F8F0)],
       ),
-      border: Border.all(color: _white(0.85)),
-      boxShadow: [
-        _ring,
-        BoxShadow(
-          color: _shadow.withOpacity(0.09),
-          blurRadius: 18,
-          offset: const Offset(0, 8),
-        ),
-      ],
+      border: _edge(),
+      boxShadow: const [_lift],
+    );
+  }
+
+  /// R-144: the tray open/close button - a pistachio fill with a deep outline so it CONTRASTS with the white page.
+  static BoxDecoration toggle() {
+    return BoxDecoration(
+      borderRadius: BorderRadius.circular(16),
+      gradient: const LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFFDCE9A0), Color(0xFFC3D66A)],
+      ),
+      border: Border.all(color: const Color(0xFF7F9E32), width: outlineWidth),
+      boxShadow: const [_lift],
     );
   }
 
@@ -220,15 +185,8 @@ class SediGlass {
         end: Alignment.bottomRight,
         colors: const [Color(0xFFFFFFFF), Color(0xFFF5F8EE)],
       ),
-      border: Border.all(color: _white(0.9)),
-      boxShadow: [
-        _ring,
-        BoxShadow(
-          color: _shadow.withOpacity(0.09),
-          blurRadius: 16,
-          offset: const Offset(0, 8),
-        ),
-      ],
+      border: _edge(),
+      boxShadow: const [_lift],
     );
   }
 

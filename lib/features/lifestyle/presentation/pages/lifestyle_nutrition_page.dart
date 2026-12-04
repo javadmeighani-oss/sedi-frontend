@@ -26,9 +26,6 @@ class LifestyleNutritionPage extends StatefulWidget {
 
 class _LifestyleNutritionPageState extends State<LifestyleNutritionPage> {
   late final LifestyleEnergyService _service = widget.service ?? LifestyleEnergyService();
-  final _ownCtrl = TextEditingController();
-  final _weightCtrl = TextEditingController();
-
   EnergyAccount? _account;
   MealsView _meals = const MealsView();
   EatOptions? _options;
@@ -56,13 +53,6 @@ class _LifestyleNutritionPageState extends State<LifestyleNutritionPage> {
   void initState() {
     super.initState();
     _load();
-  }
-
-  @override
-  void dispose() {
-    _ownCtrl.dispose();
-    _weightCtrl.dispose();
-    super.dispose();
   }
 
   Future<void> _load() async {
@@ -108,44 +98,6 @@ class _LifestyleNutritionPageState extends State<LifestyleNutritionPage> {
     if (r.ok) {
       _snack(_t('nutrition.logged'));
       await _load();
-    } else {
-      _snack(_t('nutrition.notLogged'));
-    }
-  }
-
-  Future<void> _addOwn() async {
-    final text = _ownCtrl.text.trim();
-    if (text.isEmpty || _busy) return;
-    setState(() => _busy = true);
-    final r = await _service.addMeal(text: text, slot: _slot == 'drink' ? null : _slot);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (r.ok) {
-      _ownCtrl.clear();
-      _snack(_t('nutrition.logged'));
-      await _load();
-    } else if (r.error?.code == 'NOT_RECOGNISED') {
-      _snack(_t('nutrition.toChat'));
-      _toChat(_t('nutrition.seed.food').replaceAll('{food}', text));
-    } else {
-      _snack(_t('nutrition.notLogged'));
-    }
-  }
-
-  Future<void> _saveWeight() async {
-    final raw = _weightCtrl.text.trim().replaceAll('٫', '.').replaceAll(',', '.');
-    final kg = double.tryParse(CalendarDateMath.localizeDigitsForLanguage(raw, 'en'));
-    if (kg == null || kg < 20 || kg > 400) {
-      _snack(_t('nutrition.weight.bad'));
-      return;
-    }
-    setState(() => _busy = true);
-    final r = await _service.saveWeight(kg);
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (r.ok) {
-      _weightCtrl.clear();
-      _snack(_t('nutrition.weight.saved'));
     } else {
       _snack(_t('nutrition.notLogged'));
     }
@@ -200,7 +152,6 @@ class _LifestyleNutritionPageState extends State<LifestyleNutritionPage> {
         else ...[
           _accountCard(account),
           if (!account.withheld) _suggestCard(account),
-          _weightCard(),
           SediCapsuleButton(
             label: _t('exercise.progress'),
             primary: true,
@@ -243,8 +194,6 @@ class _LifestyleNutritionPageState extends State<LifestyleNutritionPage> {
           ] else if (a.line.isNotEmpty)
             Text(a.line, textAlign: TextAlign.justify, style: const TextStyle(fontSize: 12.5, height: 1.9, color: SediSoft.muted)),
           if (a.state == 'needs') ...[
-            const SizedBox(height: 6),
-            Text(_t('nutrition.needs'), style: const TextStyle(fontSize: 12, height: 1.8, color: SediSoft.muted)),
             const SizedBox(height: 8),
             SediCapsuleButton(label: _t('nutrition.needsBtn'), primary: true, onTap: () => _toChat(_t('nutrition.seed.needs'))),
           ],
@@ -351,20 +300,16 @@ class _LifestyleNutritionPageState extends State<LifestyleNutritionPage> {
           if (o == null)
             const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Center(child: CircularProgressIndicator(strokeWidth: 2)))
           else if (o.needsAllergies) ...[
-            const SizedBox(height: 6),
-            Text(_t('nutrition.allergyFirst'), style: const TextStyle(fontSize: 12, height: 1.8, color: SediSoft.muted)),
             const SizedBox(height: 8),
             SediCapsuleButton(label: _t('nutrition.needsBtn'), primary: true, onTap: () => _toChat(_t('nutrition.seed.needs'))),
           ] else if (o.options.isEmpty)
             Padding(padding: const EdgeInsets.symmetric(vertical: 10), child: Text(_t('nutrition.noOptions'), style: const TextStyle(fontSize: 12, color: SediSoft.muted)))
           else
             for (var i = 0; i < o.options.length; i++) _foodRow(_replaced[i] ?? o.options[i], i, last: i == o.options.length - 1),
-          if (o != null && !o.needsAllergies) ...[
+          if (o != null && !o.needsAllergies && _meals.myFoods.isNotEmpty) ...[
             const Divider(height: 22, color: Color(0xB3B4BC8A)),
             _ownBlock(),
           ],
-          const SizedBox(height: 8),
-          Text(_t('nutrition.note'), textAlign: TextAlign.justify, style: const TextStyle(fontSize: 11, height: 1.8, color: SediSoft.muted)),
         ],
       ),
     );
@@ -403,72 +348,20 @@ class _LifestyleNutritionPageState extends State<LifestyleNutritionPage> {
     );
   }
 
+  /// The user's own most-eaten foods as tap-to-log chips (a record, not a setting - R-144: no typing here, Sedi asks in chat).
   Widget _ownBlock() {
     final mine = _meals.myFoods;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(_t('nutrition.own.title'), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: SediGlass.inkDeep)),
-        if (mine.isNotEmpty) ...[
-          const SizedBox(height: 4),
-          Text(_t('nutrition.own.sub'), style: const TextStyle(fontSize: 11, color: SediSoft.muted)),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [for (final f in mine) _chip('${f.name} ≈ ${_d('${f.kcal}')}', onTap: _busy ? null : () => _logFood(f))],
-          ),
-        ],
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(child: _field(_ownCtrl, _t('nutrition.own.hint'), keyboard: TextInputType.text)),
-            const SizedBox(width: 8),
-            SizedBox(width: 76, child: SediCapsuleButton(label: _t('nutrition.own.add'), primary: true, height: 38, onTap: _busy ? null : _addOwn)),
-          ],
+        const SizedBox(height: 6),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [for (final f in mine) _chip('${f.name} ≈ ${_d('${f.kcal}')}', onTap: _busy ? null : () => _logFood(f))],
         ),
       ],
-    );
-  }
-
-  Widget _weightCard() {
-    return SediSoftCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(_t('nutrition.weight.title'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: SediGlass.inkDeep)),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(child: _field(_weightCtrl, _t('nutrition.weight.hint'), keyboard: const TextInputType.numberWithOptions(decimal: true), suffix: _t('nutrition.weight.unit'))),
-              const SizedBox(width: 8),
-              SizedBox(width: 84, child: SediCapsuleButton(label: _t('nutrition.weight.save'), primary: true, height: 38, onTap: _busy ? null : _saveWeight)),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _field(TextEditingController c, String hint, {TextInputType? keyboard, String? suffix}) {
-    return Container(
-      height: 38,
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      decoration: SediSoft.inset(999),
-      alignment: Alignment.center,
-      child: TextField(
-        controller: c,
-        keyboardType: keyboard,
-        style: const TextStyle(fontSize: 12.5, color: SediGlass.ink),
-        decoration: InputDecoration(
-          isDense: true,
-          border: InputBorder.none,
-          hintText: hint,
-          hintStyle: const TextStyle(fontSize: 12, color: Color(0xFF6B7250)),
-          suffixText: suffix,
-          suffixStyle: const TextStyle(fontSize: 12, color: SediSoft.muted),
-        ),
-      ),
     );
   }
 

@@ -11,10 +11,12 @@ import '../../../gate3_interactive/presentation/gate3_user_message_bus.dart';
 import '../../../gate3_interactive/presentation/widgets/sedi_soft_page.dart';
 import 'lifestyle_progress_page.dart';
 
-/// R-133 am.10 / FE-L2 (design board «ورزش — حرکت امروز»): the burn side of the daily energy account - today's goal ring,
-/// REAL «which move» options (activity + minutes, fitted to the user), a gentle suggestion, the energy before exercise,
-/// and the place of the professional / physiotherapy programmes ("soon"). Done / energy answers go to the SAME ledger the
-/// chat and the notifications read (I7/I8/I10), and the chart of change reads it back.
+/// R-133 am.10 / FE-L2 + R-144 (design board «ورزش»): TWO clearly separate boxes.
+///  - «تمرینات روزانه»: the burn side of the daily energy account - today's goal ring, REAL «which move» options,
+///    a gentle suggestion and the energy before exercise.
+///  - «تمرینات حرفه‌ای»: physiotherapy and gym programmes. There is NO manual setup: Sedi builds a programme in chat or by
+///    voice, and it then shows here as its own card (the cards arrive with the backend programme read model).
+/// Done / energy answers go to the SAME ledger the chat and the notifications read (I7/I8/I10).
 class LifestyleExercisePage extends StatefulWidget {
   final LifestyleEnergyService? service;
 
@@ -107,14 +109,8 @@ class _LifestyleExercisePageState extends State<LifestyleExercisePage> {
         else if (a == null || _failed)
           SediSoftCard(child: Text(_t('exercise.error'), style: const TextStyle(fontSize: 12.5, height: 1.9, color: SediSoft.muted)))
         else ...[
-          _goalCard(a),
-          if (!a.withheld && a.state != 'needs') ...[
-            if (a.burnOptions.isNotEmpty) _optionsCard(a),
-            if (a.coach.isNotEmpty && !_gentleDismissed) _gentleCard(a),
-            _energyCard(),
-          ],
-          _programCard('exercise.physio'),
-          _programCard('exercise.pro'),
+          _dailyBox(a),
+          _professionalBox(),
           SediCapsuleButton(
             label: _t('exercise.progress'),
             primary: true,
@@ -125,74 +121,94 @@ class _LifestyleExercisePageState extends State<LifestyleExercisePage> {
     );
   }
 
-  Widget _goalCard(EnergyAccount a) {
-    final target = a.burnTarget;
-    if (a.withheld || a.state == 'needs' || target == null || target <= 0) {
-      return SediSoftCard(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(_t('exercise.goal'), style: const TextStyle(fontSize: 12, color: SediSoft.muted)),
-            const SizedBox(height: 4),
-            if (a.line.isNotEmpty) Text(a.line, textAlign: TextAlign.justify, style: const TextStyle(fontSize: 12.5, height: 1.9, color: SediGlass.ink)),
-            if (a.state == 'needs') ...[
-              const SizedBox(height: 8),
-              SediCapsuleButton(label: _t('exercise.needsBtn'), primary: true, onTap: () => _toChat(_t('exercise.seed.needs'))),
-            ],
-          ],
-        ),
+  Widget _boxTitle(String text) => Padding(
+        padding: const EdgeInsets.only(bottom: 8),
+        child: Text(text, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: SediGlass.inkDeep)),
       );
-    }
-    final percent = (a.burnFraction * 100).round();
-    final left = a.burnLeft ?? 0;
+
+  Widget _hairline() => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 10),
+        child: Divider(height: 1, thickness: 1, color: Color(0x8CB4BC8A)),
+      );
+
+  // ------------------------------------------------------------ daily box
+
+  Widget _dailyBox(EnergyAccount a) {
+    final active = !a.withheld && a.state != 'needs';
     return SediSoftCard(
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(
-            width: 76,
-            height: 76,
-            child: CustomPaint(
-              painter: _GoalRing(fraction: a.burnFraction),
-              child: Center(child: Text('${_d('$percent')}٪', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: SediGlass.inkDeep))),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(_t('exercise.goal'), style: const TextStyle(fontSize: 11.5, color: SediSoft.muted)),
-                Text(
-                  left > 0 ? _t('exercise.left').replaceAll('{n}', _d('$left')) : _t('exercise.reached'),
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: SediGlass.inkDeep),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  _t('exercise.progress.sentence').replaceAll('{total}', _d('$target')).replaceAll('{p}', _d('$percent')),
-                  style: const TextStyle(fontSize: 11.5, height: 1.7, color: SediSoft.muted),
-                ),
-              ],
-            ),
-          ),
+          _boxTitle(_t('exercise.daily.title')),
+          _goalSection(a),
+          if (active && a.burnOptions.isNotEmpty) ...[_hairline(), _optionsSection(a)],
+          if (active && a.coach.isNotEmpty && !_gentleDismissed) ...[_hairline(), _gentleSection(a)],
+          if (active) ...[_hairline(), _energySection()],
         ],
       ),
     );
   }
 
-  Widget _optionsCard(EnergyAccount a) {
-    final left = a.burnLeft;
-    final title = left != null && left > 0 ? _t('exercise.options.title').replaceAll('{n}', _d('$left')) : _t('exercise.options.plain');
-    return SediSoftCard(
-      child: Column(
+  Widget _goalSection(EnergyAccount a) {
+    final target = a.burnTarget;
+    if (a.withheld || a.state == 'needs' || target == null || target <= 0) {
+      return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: SediGlass.inkDeep)),
-          const SizedBox(height: 4),
-          for (var i = 0; i < a.burnOptions.length; i++) _optionRow(a.burnOptions[i], i, last: i == a.burnOptions.length - 1),
-          const SizedBox(height: 6),
-          Text(_t('exercise.options.note'), style: const TextStyle(fontSize: 11, height: 1.8, color: SediSoft.muted)),
+          if (a.line.isNotEmpty) Text(a.line, textAlign: TextAlign.justify, style: const TextStyle(fontSize: 12.5, height: 1.9, color: SediGlass.ink)),
+          if (a.state == 'needs') ...[
+            const SizedBox(height: 8),
+            SediCapsuleButton(label: _t('exercise.needsBtn'), primary: true, onTap: () => _toChat(_t('exercise.seed.needs'))),
+          ],
         ],
-      ),
+      );
+    }
+    final percent = (a.burnFraction * 100).round();
+    final left = a.burnLeft ?? 0;
+    return Row(
+      children: [
+        SizedBox(
+          width: 76,
+          height: 76,
+          child: CustomPaint(
+            painter: _GoalRing(fraction: a.burnFraction),
+            child: Center(child: Text('${_d('$percent')}٪', style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: SediGlass.inkDeep))),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(_t('exercise.goal'), style: const TextStyle(fontSize: 11.5, color: SediSoft.muted)),
+              Text(
+                left > 0 ? _t('exercise.left').replaceAll('{n}', _d('$left')) : _t('exercise.reached'),
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: SediGlass.inkDeep),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                _t('exercise.progress.sentence').replaceAll('{total}', _d('$target')).replaceAll('{p}', _d('$percent')),
+                style: const TextStyle(fontSize: 11.5, height: 1.7, color: SediSoft.muted),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _optionsSection(EnergyAccount a) {
+    final left = a.burnLeft;
+    final title = left != null && left > 0 ? _t('exercise.options.title').replaceAll('{n}', _d('$left')) : _t('exercise.options.plain');
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(title, style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: SediGlass.inkDeep)),
+        const SizedBox(height: 4),
+        for (var i = 0; i < a.burnOptions.length; i++) _optionRow(a.burnOptions[i], i, last: i == a.burnOptions.length - 1),
+        const SizedBox(height: 6),
+        Text(_t('exercise.options.note'), style: const TextStyle(fontSize: 11, height: 1.8, color: SediSoft.muted)),
+      ],
     );
   }
 
@@ -227,72 +243,90 @@ class _LifestyleExercisePageState extends State<LifestyleExercisePage> {
     );
   }
 
-  Widget _gentleCard(EnergyAccount a) {
+  Widget _gentleSection(EnergyAccount a) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(_t('exercise.gentle.title'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: SediGlass.inkDeep)),
+        const SizedBox(height: 4),
+        Text(a.coach, textAlign: TextAlign.justify, style: const TextStyle(fontSize: 12.5, height: 1.9, color: SediGlass.ink)),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(child: SediCapsuleButton(label: _t('exercise.done'), primary: true, height: 36, onTap: _busy ? null : () => _gentleDone(a))),
+            const SizedBox(width: 10),
+            Expanded(child: SediCapsuleButton(label: _t('exercise.notNow'), height: 36, onTap: () => setState(() => _gentleDismissed = true))),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _energySection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(_t('exercise.energy.title'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: SediGlass.inkDeep)),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (var n = 1; n <= 5; n++) ...[
+              GestureDetector(
+                onTap: () => _saveEnergy(n),
+                child: Container(
+                  width: 38,
+                  height: 38,
+                  alignment: Alignment.center,
+                  decoration: _energy == n
+                      ? SediSoft.primary(radius: 19)
+                      : BoxDecoration(
+                          shape: BoxShape.circle,
+                          border: Border.all(color: SediGlass.outline, width: SediGlass.outlineWidth),
+                          gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFAF0F6D6), Color(0x9EDEE9AA)]),
+                        ),
+                  child: Text(_d('$n'), style: TextStyle(fontSize: 13, fontWeight: _energy == n ? FontWeight.w700 : FontWeight.w600, color: SediGlass.inkDeep)),
+                ),
+              ),
+              if (n < 5) const SizedBox(width: 8),
+            ],
+          ],
+        ),
+      ],
+    );
+  }
+
+  // ------------------------------------------------------ professional box
+
+  /// Physiotherapy and gym programmes. No manual setup (R-144): the only action is «build it with Sedi» = a chat seed.
+  /// A programme made in chat becomes a card in this box (backend programme read model, next package).
+  Widget _professionalBox() {
     return SediSoftCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(_t('exercise.gentle.title'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: SediGlass.inkDeep)),
-          const SizedBox(height: 4),
-          Text(a.coach, textAlign: TextAlign.justify, style: const TextStyle(fontSize: 12.5, height: 1.9, color: SediGlass.ink)),
+          _boxTitle(_t('exercise.proBox.title')),
+          Text(_t('exercise.proBox.hint'), textAlign: TextAlign.justify, style: const TextStyle(fontSize: 12, height: 1.9, color: SediSoft.muted)),
+          const SizedBox(height: 10),
+          _programRow('exercise.physio', 'exercise.seed.physio'),
           const SizedBox(height: 8),
-          Row(
-            children: [
-              Expanded(child: SediCapsuleButton(label: _t('exercise.done'), primary: true, height: 36, onTap: _busy ? null : () => _gentleDone(a))),
-              const SizedBox(width: 10),
-              Expanded(child: SediCapsuleButton(label: _t('exercise.notNow'), height: 36, onTap: () => setState(() => _gentleDismissed = true))),
-            ],
-          ),
+          _programRow('exercise.pro', 'exercise.seed.gym'),
         ],
       ),
     );
   }
 
-  Widget _energyCard() {
-    return SediSoftCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(_t('exercise.energy.title'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: SediGlass.inkDeep)),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              for (var n = 1; n <= 5; n++) ...[
-                GestureDetector(
-                  onTap: () => _saveEnergy(n),
-                  child: Container(
-                    width: 38,
-                    height: 38,
-                    alignment: Alignment.center,
-                    decoration: _energy == n
-                        ? SediSoft.primary(radius: 19)
-                        : BoxDecoration(shape: BoxShape.circle, border: Border.all(color: const Color(0x80BEC696)), gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFAF0F6D6), Color(0x9EDEE9AA)])),
-                    child: Text(_d('$n'), style: TextStyle(fontSize: 13, fontWeight: _energy == n ? FontWeight.w700 : FontWeight.w600, color: SediGlass.inkDeep)),
-                  ),
-                ),
-                if (n < 5) const SizedBox(width: 8),
-              ],
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// A programme slot (physiotherapy, gym / professional): the card shape is the generic «programme card» of the design;
-  /// the programmes themselves arrive in later packages, so the slot says «soon» and invents nothing (R-134).
-  Widget _programCard(String titleKey) {
+  Widget _programRow(String titleKey, String seedKey) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFB4BC8A)),
-        gradient: const LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter, colors: [Color(0xFFFFFFFF), Color(0xFFF6F8F0)]),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: SediGlass.outline, width: SediGlass.outlineWidth),
+        color: Colors.white,
       ),
       child: Row(
         children: [
-          Expanded(child: Text(_t(titleKey), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: SediSoft.muted))),
-          Text(_t('exercise.soon'), style: const TextStyle(fontSize: 12, color: SediSoft.muted)),
+          Expanded(child: Text(_t(titleKey), style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: SediGlass.ink))),
+          SizedBox(width: 132, child: SediCapsuleButton(label: _t('exercise.physio.ask'), height: 34, onTap: () => _toChat(_t(seedKey)))),
         ],
       ),
     );

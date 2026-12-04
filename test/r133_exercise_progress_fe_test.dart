@@ -6,6 +6,7 @@ import 'package:sedi_app/core/locale/sedi_locale_registry.dart';
 import 'package:sedi_app/core/network/api_error.dart';
 import 'package:sedi_app/core/network/api_response.dart';
 import 'package:sedi_app/data/dto/lifestyle/energy_account_dto.dart';
+import 'package:sedi_app/features/gate3_interactive/presentation/gate3_user_message_bus.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_exercise_page.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_progress_page.dart';
 import 'package:sedi_app/services/lifestyle/lifestyle_energy_service.dart';
@@ -97,6 +98,23 @@ void main() {
       expect(find.text('یک پیاده‌روی نرم بعد از شام'), findsOneWidget);
     });
 
+    testWidgets('two separate boxes; programmes are built with Sedi in chat, never by hand (R-144)', (tester) async {
+      final svc = _FakeService();
+      final sent = <String>[];
+      final sub = Gate3UserMessageBus.instance.stream.listen(sent.add);
+      await tester.pumpWidget(_host(LifestyleExercisePage(service: svc)));
+      await tester.pumpAndSettle();
+      expect(find.text(SediCopy.t('exercise.daily.title', 'fa')), findsOneWidget);
+      expect(find.text(SediCopy.t('exercise.proBox.title', 'fa')), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text(SediCopy.t('exercise.soon', 'fa')), findsNothing);
+      await tester.ensureVisible(find.text(SediCopy.t('exercise.physio.ask', 'fa')).first);
+      await tester.tap(find.text(SediCopy.t('exercise.physio.ask', 'fa')).first);
+      await tester.pumpAndSettle();
+      expect(sent.single, SediCopy.t('exercise.seed.physio', 'fa'));
+      sub.cancel(); // not awaited: a real future inside a widget test would wait on the fake clock
+    });
+
     testWidgets('tap an option then «done» logs activity + minutes in the same ledger', (tester) async {
       final svc = _FakeService();
       await tester.pumpWidget(_host(LifestyleExercisePage(service: svc)));
@@ -162,6 +180,7 @@ void main() {
       for (final k in const [
         'exercise.title', 'exercise.goal', 'exercise.left', 'exercise.reached', 'exercise.options.title', 'exercise.done',
         'exercise.notNow', 'exercise.energy.title', 'exercise.physio', 'exercise.pro', 'exercise.soon', 'exercise.progress',
+        'exercise.daily.title', 'exercise.proBox.title', 'exercise.proBox.hint', 'exercise.physio.ask', 'exercise.seed.physio', 'exercise.seed.gym',
         'progress.title', 'progress.chart.title', 'progress.legend.burn', 'progress.legend.weight', 'progress.see.empty',
       ]) {
         for (final l in const ['fa', 'ar', 'en']) {

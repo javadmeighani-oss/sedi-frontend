@@ -341,9 +341,9 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                               ),
                             ),
                             const SizedBox(height: 9),
-                            _buildSummaryCard(l10n),
-                            const SizedBox(height: 9),
                             const ProfilePlanCard(),
+                            const SizedBox(height: 9),
+                            _buildSummaryCard(l10n),
                             const SizedBox(height: 9),
                             // R-130: home / work points for «near me» searches
                             _glassCard(
