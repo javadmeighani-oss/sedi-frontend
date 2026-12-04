@@ -6,6 +6,7 @@ import 'package:sedi_app/core/locale/sedi_locale_registry.dart';
 import 'package:sedi_app/core/network/api_error.dart';
 import 'package:sedi_app/core/network/api_response.dart';
 import 'package:sedi_app/data/dto/lifestyle/energy_account_dto.dart';
+import 'package:sedi_app/data/dto/lifestyle/programme_dto.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/gate3_user_message_bus.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_exercise_page.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_progress_page.dart';
@@ -47,6 +48,9 @@ class _FakeService extends LifestyleEnergyService {
 
   @override
   Future<ApiResponse<EnergyAccount>> fetchToday() async => ApiResponse<EnergyAccount>(ok: true, data: EnergyAccount.fromJson(today));
+
+  @override
+  Future<ApiResponse<ProgrammeList>> fetchProgrammes({String? domain}) async => ApiResponse<ProgrammeList>(ok: true, data: const ProgrammeList());
 
   @override
   Future<ApiResponse<ProgressView>> fetchProgress(int days) async {

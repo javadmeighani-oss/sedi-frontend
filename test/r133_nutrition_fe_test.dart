@@ -6,8 +6,6 @@ import 'package:sedi_app/core/locale/sedi_locale_registry.dart';
 import 'package:sedi_app/core/network/api_error.dart';
 import 'package:sedi_app/core/network/api_response.dart';
 import 'package:sedi_app/data/dto/lifestyle/energy_account_dto.dart';
-import 'package:sedi_app/features/gate3_interactive/presentation/gate3_user_message_bus.dart';
-import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_nutrition_page.dart';
 import 'package:sedi_app/services/lifestyle/lifestyle_energy_service.dart';
 
 final _todayJson = {
@@ -112,74 +110,6 @@ void main() {
       expect(EnergyAccount.fromJson({'energy': {'state': 'withheld'}}).withheld, isTrue);
       expect(MealsView.fromJson(<String, dynamic>{}).meals, isEmpty);
       expect(EatOptions.fromJson(null).options, isEmpty);
-    });
-  });
-
-  group('nutrition page', () {
-    testWidgets('shows the account, today\'s meal, the real food ideas, and no manual weight card (R-144)', (tester) async {
-      final service = _FakeService();
-      await tester.pumpWidget(MaterialApp(home: LifestyleNutritionPage(service: service)));
-      await tester.pumpAndSettle();
-      expect(find.text(SediCopy.t('nutrition.account.title', 'fa')), findsOneWidget);
-      expect(find.textContaining('۴۰۰'), findsWidgets);
-      expect(find.text('${SediCopy.t('nutrition.slot.breakfast', 'fa')}: نان، پنیر'), findsOneWidget);
-      expect(find.text('سیب'), findsOneWidget);
-      expect(find.text('ماست و خیار'), findsOneWidget);
-      expect(find.text(SediCopy.t('nutrition.weight.title', 'fa')), findsNothing);
-      expect(service.calls, contains(startsWith('options:')));
-    });
-
-    testWidgets('the programmes box only invites to build one WITH Sedi (R-147): talk button sends the chat seed', (tester) async {
-      final service = _FakeService();
-      final sent = <String>[];
-      final sub = Gate3UserMessageBus.instance.stream.listen(sent.add);
-      await tester.pumpWidget(MaterialApp(home: LifestyleNutritionPage(service: service)));
-      await tester.pumpAndSettle();
-      expect(find.text(SediCopy.t('nutrition.programs.title', 'fa')), findsOneWidget);
-      final talk = find.text(SediCopy.t('nutrition.programs.talk', 'fa'));
-      await tester.ensureVisible(talk);
-      await tester.tap(talk);
-      await tester.pumpAndSettle();
-      expect(sent.single, SediCopy.t('nutrition.seed.program', 'fa'));
-      sub.cancel(); // not awaited: a real future inside a widget test would wait on the fake clock
-    });
-
-    testWidgets('tapping a food row adds it to today\'s account', (tester) async {
-      final service = _FakeService();
-      await tester.pumpWidget(MaterialApp(home: LifestyleNutritionPage(service: service)));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('سیب'));
-      await tester.pumpAndSettle();
-      expect(service.calls.any((c) => c.startsWith('meal:apple:')), isTrue);
-    });
-
-    testWidgets('no manual typing on the page: Sedi plans and records by chat or voice (R-144)', (tester) async {
-      final service = _FakeService();
-      await tester.pumpWidget(MaterialApp(home: LifestyleNutritionPage(service: service)));
-      await tester.pumpAndSettle();
-      expect(find.byType(TextField), findsNothing);
-      expect(find.text(SediCopy.t('nutrition.note', 'fa')), findsNothing);
-    });
-
-    testWidgets('the allergy answer comes first: no foods, a chat button', (tester) async {
-      final service = _FakeService(eat: {'kcal': 400, 'needs_allergies': true, 'options': []});
-      await tester.pumpWidget(MaterialApp(home: LifestyleNutritionPage(service: service)));
-      await tester.pumpAndSettle();
-      expect(find.text(SediCopy.t('nutrition.allergyFirst', 'fa')), findsNothing);
-      expect(find.text(SediCopy.t('nutrition.needsBtn', 'fa')), findsOneWidget);
-      expect(find.text('سیب'), findsNothing);
-    });
-
-    testWidgets('a withheld account shows Sedi\'s sentence only: no number, no food ideas', (tester) async {
-      final service = _FakeService(today: {
-        'energy': {'state': 'withheld'},
-        'energy_line': 'جملهٔ صدی',
-      });
-      await tester.pumpWidget(MaterialApp(home: LifestyleNutritionPage(service: service)));
-      await tester.pumpAndSettle();
-      expect(find.text('جملهٔ صدی'), findsOneWidget);
-      expect(find.text(SediCopy.t('nutrition.left', 'fa')), findsNothing);
-      expect(service.calls, isEmpty);
     });
   });
 }

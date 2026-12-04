@@ -6,9 +6,11 @@ import '../../../../core/locale/sedi_locale_controller.dart';
 import '../../../../core/theme/sedi_glass.dart';
 import '../../../../core/theme/sedi_soft.dart';
 import '../../../../data/dto/lifestyle/energy_account_dto.dart';
+import '../../../../data/dto/lifestyle/programme_dto.dart';
 import '../../../../services/lifestyle/lifestyle_energy_service.dart';
 import '../../../gate3_interactive/presentation/gate3_user_message_bus.dart';
 import '../../../gate3_interactive/presentation/widgets/sedi_soft_page.dart';
+import '../widgets/programme_card_view.dart';
 import 'lifestyle_progress_page.dart';
 
 /// R-133 am.10 / FE-L2 + R-144 (design board «ورزش»): TWO clearly separate boxes.
@@ -29,6 +31,7 @@ class LifestyleExercisePage extends StatefulWidget {
 class _LifestyleExercisePageState extends State<LifestyleExercisePage> {
   late final LifestyleEnergyService _service = widget.service ?? LifestyleEnergyService();
   EnergyAccount? _account;
+  List<ProgrammeCard> _programmes = const [];
   bool _loading = true;
   bool _failed = false;
   bool _busy = false;
@@ -47,9 +50,12 @@ class _LifestyleExercisePageState extends State<LifestyleExercisePage> {
   }
 
   Future<void> _load() async {
-    final r = await _service.fetchToday();
+    final results = await Future.wait([_service.fetchToday(), _service.fetchProgrammes(domain: 'exercise')]);
     if (!mounted) return;
+    final r = results[0] as dynamic;
+    final programmes = (results[1] as dynamic).data as ProgrammeList?;
     setState(() {
+      _programmes = programmes?.programmes ?? _programmes;
       _account = r.data ?? _account;
       _failed = r.data == null && _account == null;
       _loading = false;
@@ -111,11 +117,6 @@ class _LifestyleExercisePageState extends State<LifestyleExercisePage> {
         else ...[
           _dailyBox(a),
           _professionalBox(),
-          SediCapsuleButton(
-            label: _t('exercise.progress'),
-            primary: true,
-            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LifestyleProgressPage())),
-          ),
         ],
       ],
     );
@@ -313,6 +314,30 @@ class _LifestyleExercisePageState extends State<LifestyleExercisePage> {
           Text(_t('exercise.proBox.hint'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600, color: SediGlass.ink)),
           const SizedBox(height: 10),
           SediCapsuleButton(label: _t('exercise.proBox.talk'), primary: true, onTap: () => _toChat(_t('exercise.seed.pro'))),
+          // Every programme Sedi prepared: its own box inside this one (R-145 / R-149).
+          for (final p in _programmes)
+            Padding(
+              padding: const EdgeInsets.only(top: 12),
+              child: ProgrammeCardView(programme: p, service: _service, onChanged: _load),
+            ),
+          // The progress chart card lives INSIDE the professional box (R-149); the PDF export is inside the chart.
+          const SizedBox(height: 12),
+          InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const LifestyleProgressPage())),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              decoration: SediSoft.card(18),
+              child: Row(
+                children: [
+                  const Icon(Icons.show_chart_rounded, size: 22, color: Color(0xFF48551F)),
+                  const SizedBox(width: 10),
+                  Expanded(child: Text(_t('exercise.progress'), style: const TextStyle(fontSize: 13.5, fontWeight: FontWeight.w700, color: SediGlass.inkDeep))),
+                  const Icon(Icons.chevron_left_rounded, size: 22, color: Color(0xFF48551F)),
+                ],
+              ),
+            ),
+          ),
         ],
       ),
     );
