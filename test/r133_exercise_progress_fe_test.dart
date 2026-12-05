@@ -6,6 +6,8 @@ import 'package:sedi_app/core/locale/sedi_locale_registry.dart';
 import 'package:sedi_app/core/network/api_error.dart';
 import 'package:sedi_app/core/network/api_response.dart';
 import 'package:sedi_app/data/dto/lifestyle/energy_account_dto.dart';
+import 'package:sedi_app/data/dto/lifestyle/programme_dto.dart';
+import 'package:sedi_app/features/gate3_interactive/presentation/gate3_user_message_bus.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_exercise_page.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_progress_page.dart';
 import 'package:sedi_app/services/lifestyle/lifestyle_energy_service.dart';
@@ -46,6 +48,9 @@ class _FakeService extends LifestyleEnergyService {
 
   @override
   Future<ApiResponse<EnergyAccount>> fetchToday() async => ApiResponse<EnergyAccount>(ok: true, data: EnergyAccount.fromJson(today));
+
+  @override
+  Future<ApiResponse<ProgrammeList>> fetchProgrammes({String? domain}) async => ApiResponse<ProgrammeList>(ok: true, data: const ProgrammeList());
 
   @override
   Future<ApiResponse<ProgressView>> fetchProgress(int days) async {
@@ -92,9 +97,44 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('پیاده‌روی'), findsOneWidget);
       expect(find.text('طناب‌زدن'), findsOneWidget);
-      expect(find.text(SediCopy.t('exercise.physio', 'fa')), findsOneWidget);
-      expect(find.text(SediCopy.t('exercise.pro', 'fa')), findsOneWidget);
       expect(find.text('یک پیاده‌روی نرم بعد از شام'), findsOneWidget);
+    });
+
+    testWidgets('two separate boxes; the professional box only invites to talk to Sedi, no cards, no manual setup (R-145)', (tester) async {
+      final svc = _FakeService();
+      final sent = <String>[];
+      final sub = Gate3UserMessageBus.instance.stream.listen(sent.add);
+      await tester.pumpWidget(_host(LifestyleExercisePage(service: svc)));
+      await tester.pumpAndSettle();
+      expect(find.text(SediCopy.t('exercise.daily.title', 'fa')), findsOneWidget);
+      expect(find.text(SediCopy.t('exercise.proBox.title', 'fa')), findsOneWidget);
+      expect(find.byType(TextField), findsNothing);
+      expect(find.text(SediCopy.t('exercise.soon', 'fa')), findsNothing);
+      expect(find.text(SediCopy.t('exercise.physio', 'fa')), findsNothing);
+      expect(find.text(SediCopy.t('exercise.pro', 'fa')), findsNothing);
+      expect(find.text(SediCopy.t('exercise.proBox.hint', 'fa')), findsOneWidget);
+      await tester.ensureVisible(find.text(SediCopy.t('exercise.proBox.talk', 'fa')));
+      await tester.tap(find.text(SediCopy.t('exercise.proBox.talk', 'fa')));
+      await tester.pumpAndSettle();
+      expect(sent.single, SediCopy.t('exercise.seed.pro', 'fa'));
+      sub.cancel(); // not awaited: a real future inside a widget test would wait on the fake clock
+    });
+
+    testWidgets('the daily box always offers «talk to Sedi» (active and withheld states), not duplicated in needs', (tester) async {
+      final sent = <String>[];
+      final sub = Gate3UserMessageBus.instance.stream.listen(sent.add);
+      await tester.pumpWidget(_host(LifestyleExercisePage(service: _FakeService())));
+      await tester.pumpAndSettle();
+      final talk = find.text(SediCopy.t('exercise.daily.talk', 'fa'));
+      await tester.ensureVisible(talk);
+      await tester.tap(talk);
+      await tester.pumpAndSettle();
+      expect(sent.single, SediCopy.t('exercise.seed.daily', 'fa'));
+      sub.cancel(); // not awaited: a real future inside a widget test would wait on the fake clock
+      await tester.pumpWidget(_host(LifestyleExercisePage(key: UniqueKey(), service: _FakeService(today: {'energy': {'state': 'needs'}, 'energy_line': 'x'}))));
+      await tester.pumpAndSettle();
+      expect(find.text(SediCopy.t('exercise.daily.talk', 'fa')), findsNothing);
+      expect(find.text(SediCopy.t('exercise.needsBtn', 'fa')), findsOneWidget);
     });
 
     testWidgets('tap an option then «done» logs activity + minutes in the same ledger', (tester) async {
@@ -162,6 +202,7 @@ void main() {
       for (final k in const [
         'exercise.title', 'exercise.goal', 'exercise.left', 'exercise.reached', 'exercise.options.title', 'exercise.done',
         'exercise.notNow', 'exercise.energy.title', 'exercise.physio', 'exercise.pro', 'exercise.soon', 'exercise.progress',
+        'exercise.daily.title', 'exercise.proBox.title', 'exercise.proBox.hint', 'exercise.proBox.talk', 'exercise.seed.pro', 'exercise.daily.talk', 'exercise.seed.daily',
         'progress.title', 'progress.chart.title', 'progress.legend.burn', 'progress.legend.weight', 'progress.see.empty',
       ]) {
         for (final l in const ['fa', 'ar', 'en']) {

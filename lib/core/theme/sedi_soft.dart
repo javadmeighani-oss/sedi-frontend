@@ -15,8 +15,6 @@ class SediSoft {
   static const Color danger = Color(0xFF7A3B2E);
   static const Color track = Color(0xFFE4E9D2);
 
-  static const BoxShadow _ring = BoxShadow(color: Color(0x4DC8D0AA), spreadRadius: 1);
-
   /// The primary pistachio capsule.
   static BoxDecoration primary({double radius = 999}) => BoxDecoration(
         borderRadius: BorderRadius.circular(radius),
@@ -27,7 +25,7 @@ class SediSoft {
         ),
         border: Border.all(color: const Color(0x8CFFFFFF)),
         boxShadow: const [
-          BoxShadow(color: Color(0x4D869531), blurRadius: 18, offset: Offset(0, 8)),
+          BoxShadow(color: Color(0x33869531), blurRadius: 10, offset: Offset(0, 4)),
         ],
       );
 
@@ -39,10 +37,9 @@ class SediSoft {
           end: Alignment.bottomCenter,
           colors: [Color(0xFFFFFFFF), Color(0xFFF1F4EA)],
         ),
-        border: Border.all(color: const Color(0xF2FFFFFF)),
+        border: Border.all(color: SediGlass.outline, width: SediGlass.outlineWidth),
         boxShadow: const [
-          _ring,
-          BoxShadow(color: Color(0x143C481E), blurRadius: 14, offset: Offset(0, 6)),
+          BoxShadow(color: Color(0x123C481E), blurRadius: 8, offset: Offset(0, 3)),
         ],
       );
 

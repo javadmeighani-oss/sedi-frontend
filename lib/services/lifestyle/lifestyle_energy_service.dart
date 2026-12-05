@@ -1,6 +1,7 @@
 import '../../core/network/api_client.dart';
 import '../../core/network/api_response.dart';
 import '../../data/dto/lifestyle/energy_account_dto.dart';
+import '../../data/dto/lifestyle/programme_dto.dart';
 
 /// R-133 / FE-L1: transport for the daily energy account the nutrition and exercise pages share.
 /// Everything here is the SAME ledger the chat and the notifications read (I7/I8/I10 owners) - no second store.
@@ -64,5 +65,29 @@ class LifestyleEnergyService {
       },
       parser: (d) => d ?? true,
     );
+  }
+
+  /// `GET /lifestyle/programmes` - the programme cards Sedi prepared with the user; [domain] = nutrition | exercise.
+  Future<ApiResponse<ProgrammeList>> fetchProgrammes({String? domain}) {
+    return _api.get<ProgrammeList>(
+      '/lifestyle/programmes',
+      queryParams: {if (domain != null) 'domain': domain},
+      parser: (d) => ProgrammeList.fromJson(d),
+    );
+  }
+
+  /// `GET /lifestyle/programmes/{id}/progress` - the chart OF ONE programme.
+  Future<ApiResponse<ProgrammeProgress>> fetchProgrammeProgress(String id, {int days = 30}) {
+    return _api.get<ProgrammeProgress>('/lifestyle/programmes/$id/progress', queryParams: {'days': '$days'}, parser: (d) => ProgrammeProgress.fromJson(d));
+  }
+
+  /// `POST /lifestyle/programmes/{id}/feedback` - how the programme was (easy | ok | hard | unsuitable | pain); Sedi keeps it in memory.
+  Future<ApiResponse<Object>> sendProgrammeFeedback(String id, String rating) {
+    return _api.post<Object>('/lifestyle/programmes/$id/feedback', body: {'rating': rating, 'channel': 'schedule'}, parser: (d) => d ?? true);
+  }
+
+  /// `POST /lifestyle/programmes/{id}/done` - the user did one step of the programme (same ledger as a free report).
+  Future<ApiResponse<Object>> markProgrammeDone(String id, String item) {
+    return _api.post<Object>('/lifestyle/programmes/$id/done', body: {'item': item, 'channel': 'schedule'}, parser: (d) => d ?? true);
   }
 }

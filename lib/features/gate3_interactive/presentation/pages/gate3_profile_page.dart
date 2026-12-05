@@ -278,7 +278,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                               child: _glassCard(
                                 strong: true,
                                 padding:
-                                    const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                                    const EdgeInsets.fromLTRB(12, 6, 12, 7),
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
@@ -297,6 +297,11 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                                         ),
                                         IconButton(
                                           tooltip: l10n.profileEditNameTitle,
+                                          // R-149: the first card is 20% shorter - a compact pencil instead of the 48 dp touch box.
+                                          visualDensity: VisualDensity.compact,
+                                          padding: EdgeInsets.zero,
+                                          constraints: const BoxConstraints(
+                                              minWidth: 36, minHeight: 36),
                                           icon: const Icon(
                                             Icons.edit_outlined,
                                             size: 22,
@@ -306,7 +311,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 8),
+                                    const SizedBox(height: 4),
                                     Row(
                                       children: [
                                         _factTile(
@@ -334,16 +339,16 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                                         ),
                                       ],
                                     ),
-                                    const SizedBox(height: 8),
+                                    const SizedBox(height: 5),
                                     _phoneCard(l10n),
                                   ],
                                 ),
                               ),
                             ),
                             const SizedBox(height: 9),
-                            _buildSummaryCard(l10n),
-                            const SizedBox(height: 9),
                             const ProfilePlanCard(),
+                            const SizedBox(height: 9),
+                            _buildSummaryCard(l10n),
                             const SizedBox(height: 9),
                             // R-130: home / work points for «near me» searches
                             _glassCard(
@@ -394,7 +399,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
     VoidCallback? onTap,
   }) {
     final tile = Container(
-      padding: const EdgeInsets.fromLTRB(4, 8, 4, 7),
+      padding: const EdgeInsets.fromLTRB(4, 5, 4, 4),
       decoration: SediGlass.tile(),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -722,7 +727,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
     bool sent = false,
   }) {
     return Container(
-      padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 8, 8),
+      padding: const EdgeInsetsDirectional.fromSTEB(14, 4, 6, 4),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         gradient: LinearGradient(
@@ -733,7 +738,9 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
             Colors.white.withOpacity(0.22),
           ],
         ),
-        border: Border.all(color: Colors.white.withOpacity(0.85)),
+        // R-149: the frame round the number was faded - the same bold outline as every other card.
+        border: Border.all(
+            color: SediGlass.outline, width: SediGlass.outlineWidth),
       ),
       child: Row(
         children: [
@@ -771,7 +778,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
             _sphereButton(
               icon: Icons.edit_outlined,
               tooltip: l10n.changePhone,
-              size: 44,
+              size: 38,
               onTap: () => setState(() {
                 _changingPhone = true;
                 _phoneFlowError = null;

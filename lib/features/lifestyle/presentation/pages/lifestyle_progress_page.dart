@@ -105,6 +105,13 @@ class _LifestyleProgressPageState extends State<LifestyleProgressPage> {
               _legend(_t('progress.legend.weight'), bar: false),
             ],
           ),
+          // R-149: the export sits INSIDE the progress chart (the file itself is the R-110 status report, a later step).
+          const SizedBox(height: 12),
+          SediCapsuleButton(
+            label: _t('programme.export'),
+            height: 38,
+            onTap: () => ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(content: Text(_t('programme.export.soon')), duration: const Duration(seconds: 2))),
+          ),
         ],
       ),
     );

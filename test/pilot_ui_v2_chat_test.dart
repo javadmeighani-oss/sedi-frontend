@@ -104,7 +104,7 @@ void main() {
   test('top tray: a glass pill when collapsed, a glass panel with tiles when open', () {
     final t = _read('lib/features/gate3_interactive/presentation/widgets/gate3_top_navigation_tray.dart');
     expect(t.contains('SediGlass.trayPanel'), isTrue);
-    expect(t.contains('SediGlass.pill'), isTrue);
+    expect(t.contains('SediGlass.toggle'), isTrue); // R-144: the toggle contrasts with the white page
     expect(t.contains('a3-top-tray-toggle'), isTrue);
     expect(Gate3TopNavigationTray.expandedExtraHeight, 88);
     final b = _read('lib/features/gate3_interactive/presentation/widgets/gate3_main_icon_button.dart');

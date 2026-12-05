@@ -62,7 +62,8 @@ class _UsagePageState extends State<UsagePage> {
           SediSoftCard(
             child: Text(
               _t('usage.error'),
-              style: const TextStyle(fontSize: 13.5, height: 1.9, color: SediSoft.muted),
+              style: const TextStyle(
+                  fontSize: 13.5, height: 1.9, color: SediSoft.muted),
             ),
           )
         else ...[
@@ -73,13 +74,17 @@ class _UsagePageState extends State<UsagePage> {
               children: [
                 Text(
                   _monthText(usage),
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: SediGlass.inkDeep),
+                  style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: SediGlass.inkDeep),
                 ),
                 const SizedBox(height: 8),
                 Text(
                   _t('usage.freeNote'),
                   textAlign: TextAlign.justify,
-                  style: const TextStyle(fontSize: 13, height: 1.9, color: SediSoft.muted),
+                  style: const TextStyle(
+                      fontSize: 13, height: 1.9, color: SediSoft.muted),
                 ),
               ],
             ),
@@ -88,14 +93,16 @@ class _UsagePageState extends State<UsagePage> {
         SediCapsuleButton(
           label: _t('usage.seePlans'),
           primary: true,
-          onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PlansPage())),
+          onTap: () => Navigator.of(context)
+              .push(MaterialPageRoute<void>(builder: (_) => const PlansPage())),
         ),
       ],
     );
   }
 
-  String _monthText(UsageView u) => SediCopy.t('usage.month', _lang)
-      .replaceAll('{n}', CalendarDateMath.localizeDigitsForLanguage('${u.usedThisMonth}', _lang));
+  String _monthText(UsageView u) => SediCopy.t('usage.month', _lang).replaceAll(
+      '{n}',
+      CalendarDateMath.localizeDigitsForLanguage('${u.usedThisMonth}', _lang));
 }
 
 /// The «my plan» card: plan pill, a progress ring of today's allowance and the reset sentence.
@@ -106,7 +113,15 @@ class PlanSummaryCard extends StatelessWidget {
   /// Optional controls drawn INSIDE the card under the ring (the profile card holds its two buttons here - Javad 2026-12-05).
   final Widget? footer;
 
-  const PlanSummaryCard({super.key, required this.usage, required this.lang, this.footer});
+  /// R-144: the profile card shows ONLY the title, the plan pill and its two buttons - the details live in «see plans».
+  final bool compact;
+
+  const PlanSummaryCard(
+      {super.key,
+      required this.usage,
+      required this.lang,
+      this.footer,
+      this.compact = false});
 
   String _d(String s) => CalendarDateMath.localizeDigitsForLanguage(s, lang);
 
@@ -115,11 +130,14 @@ class PlanSummaryCard extends StatelessWidget {
     final limit = usage.dailyLimit;
     final unlimited = usage.unlimited || limit == null;
     final title = unlimited
-        ? SediCopy.t('usage.today.unlimited', lang).replaceAll('{used}', _d('${usage.usedToday}'))
+        ? SediCopy.t('usage.today.unlimited', lang)
+            .replaceAll('{used}', _d('${usage.usedToday}'))
         : SediCopy.t('usage.today', lang)
             .replaceAll('{used}', _d('${usage.usedToday}'))
             .replaceAll('{limit}', _d('$limit'));
-    final reset = unlimited ? null : SediCopy.t('usage.reset', lang).replaceAll('{limit}', _d('$limit'));
+    final reset = unlimited
+        ? null
+        : SediCopy.t('usage.reset', lang).replaceAll('{limit}', _d('$limit'));
     return SediSoftCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -129,54 +147,76 @@ class PlanSummaryCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   SediCopy.t('usage.card.title', lang),
-                  style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: SediGlass.inkDeep),
+                  style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: SediGlass.inkDeep),
                 ),
               ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
                 decoration: SediSoft.chip(),
                 child: Text(
                   usage.planName,
-                  style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: SediGlass.ink),
+                  style: const TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w700,
+                      color: SediGlass.ink),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              SizedBox(
-                width: 60,
-                height: 60,
-                child: CustomPaint(
-                  painter: _RingPainter(fraction: unlimited ? 0 : usage.usedFraction),
-                  child: Center(
-                    child: Text(
-                      unlimited ? _d('${usage.usedToday}') : _d('${usage.usedToday}/$limit'),
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: SediGlass.inkDeep),
+          if (!compact) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                SizedBox(
+                  width: 60,
+                  height: 60,
+                  child: CustomPaint(
+                    painter: _RingPainter(
+                        fraction: unlimited ? 0 : usage.usedFraction),
+                    child: Center(
+                      child: Text(
+                        unlimited
+                            ? _d('${usage.usedToday}')
+                            : _d('${usage.usedToday}/$limit'),
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800,
+                            color: SediGlass.inkDeep),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: SediGlass.ink),
-                    ),
-                    if (reset != null) ...[
-                      const SizedBox(height: 4),
-                      Text(reset, style: const TextStyle(fontSize: 12.5, height: 1.7, color: SediSoft.muted)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: SediGlass.ink),
+                      ),
+                      if (reset != null) ...[
+                        const SizedBox(height: 4),
+                        Text(reset,
+                            style: const TextStyle(
+                                fontSize: 12.5,
+                                height: 1.7,
+                                color: SediSoft.muted)),
+                      ],
                     ],
-                  ],
+                  ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
           if (footer != null) ...[const SizedBox(height: 10), footer!],
         ],
       ),
@@ -204,7 +244,8 @@ class _RingPainter extends CustomPainter {
       ..strokeWidth = 7
       ..strokeCap = StrokeCap.round
       ..color = SediSoft.accentDeep;
-    canvas.drawArc(Rect.fromCircle(center: c, radius: r), -1.5708, 6.28318 * fraction, false, arc);
+    canvas.drawArc(Rect.fromCircle(center: c, radius: r), -1.5708,
+        6.28318 * fraction, false, arc);
   }
 
   @override
@@ -247,6 +288,7 @@ class _ProfilePlanCardState extends State<ProfilePlanCard> {
     return PlanSummaryCard(
       usage: usage,
       lang: _lang,
+      compact: true,
       footer: Row(
         children: [
           Expanded(
@@ -254,7 +296,8 @@ class _ProfilePlanCardState extends State<ProfilePlanCard> {
               label: SediCopy.t('usage.seePlans', _lang),
               primary: true,
               height: 36,
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const PlansPage())),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const PlansPage())),
             ),
           ),
           const SizedBox(width: 10),
@@ -262,7 +305,8 @@ class _ProfilePlanCardState extends State<ProfilePlanCard> {
             child: SediCapsuleButton(
               label: SediCopy.t('usage.title', _lang),
               height: 36,
-              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const UsagePage())),
+              onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const UsagePage())),
             ),
           ),
         ],

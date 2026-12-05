@@ -131,7 +131,7 @@ class _Gate3TopNavigationTrayState extends State<Gate3TopNavigationTray>
                       width: Gate3TopNavigationTray.pillWidth,
                       height: Gate3TopNavigationTray.pillHeight,
                       child: DecoratedBox(
-                        decoration: SediGlass.pill(strong: widget.expanded),
+                        decoration: SediGlass.toggle(),
                         child: Center(
                           child: _TrayChevron(expanded: widget.expanded),
                         ),
