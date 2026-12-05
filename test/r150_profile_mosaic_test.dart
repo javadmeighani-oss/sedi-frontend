@@ -6,6 +6,7 @@ import 'package:sedi_app/core/profile/profile_snapshot_cache.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/gate3_localization.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/pages/gate3_profile_page.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/widgets/profile_tile_grid.dart';
+import 'package:sedi_app/core/memory/memory_consent_status.dart';
 import 'package:sedi_app/core/network/api_response.dart';
 import 'package:sedi_app/data/dto/plans/plans_dto.dart';
 import 'package:sedi_app/services/plans/plans_service.dart';
@@ -62,6 +63,20 @@ void main() {
     await tester.tap(find.byKey(const Key('profile_tile_details')));
     await tester.pump(const Duration(milliseconds: 500));
     expect(find.byType(ProfileSectionPage), findsNothing);
+  });
+
+  testWidgets('R-151 (Codex P2): the inline memory switch becomes usable after a refresh that reads the consent state', (tester) async {
+    await open(tester);
+    Switch sw() => tester.widget<Switch>(find.byType(Switch));
+    expect(sw().onChanged, isNull); // nothing known yet: disabled, never faked
+    ProfileSnapshotCache.putMemory(const MemoryConsentStatus(
+        granted: true, status: 'granted', writeAllowed: true, readAllowed: true, forgetAllowed: true));
+    // the profile rebuilds (what the end of a pull-to-refresh does after it cached the consent state)
+    // ignore: invalid_use_of_protected_member
+    tester.state<State<Gate3ProfilePage>>(find.byType(Gate3ProfilePage)).setState(() {});
+    await tester.pump();
+    expect(sw().onChanged, isNotNull);
+    expect(sw().value, isTrue);
   });
 
   testWidgets('R-151: the plan tile names the plan type', (tester) async {

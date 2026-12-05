@@ -338,7 +338,11 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
         title: t('profile.tile.privacy'),
         subtitle: t('profile.tile.privacy.sub'),
         inline: true,
-        page: (_) => Gate3ProfileMemoryControl(title: t('profile.tile.privacy')),
+        // Codex P2 (PR #48): the key follows the cached consent state, so a pull-to-refresh that finally reads it re-creates the control enabled.
+        page: (_) => Gate3ProfileMemoryControl(
+          key: ValueKey('memory_control_${ProfileSnapshotCache.memory?.granted}'),
+          title: t('profile.tile.privacy'),
+        ),
       ),
       ProfileTileSpec(
         id: 'plan',
