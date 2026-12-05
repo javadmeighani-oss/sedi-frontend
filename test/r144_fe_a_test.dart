@@ -36,7 +36,8 @@ void main() {
 
   test('profile: the user summary sits BELOW the plan card', () {
     final src = File('lib/features/gate3_interactive/presentation/pages/gate3_profile_page.dart').readAsStringSync();
-    expect(src.indexOf('const ProfilePlanCard()') < src.indexOf('_buildSummaryCard(l10n),'), isTrue);
+    // R-150: the mosaic registry keeps the order - the plan tile comes before the summary tile.
+    expect(src.indexOf("id: 'plan'") < src.indexOf("id: 'summary'"), isTrue);
   });
 
   testWidgets('the plan card of the profile page shows only title, plan name and its two buttons', (tester) async {
