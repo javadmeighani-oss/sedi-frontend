@@ -10,9 +10,12 @@ import '../gate3_localization.dart';
 
 /// Profile-only I6 Memory control. Shows backend consent state; never fabricates a default.
 class Gate3ProfileMemoryControl extends StatefulWidget {
-  const Gate3ProfileMemoryControl({super.key, this.service});
+  const Gate3ProfileMemoryControl({super.key, this.service, this.title});
 
   final MemoryConsentService? service;
+
+  /// R-151: when the control sits INLINE in the profile mosaic it carries its tile title («حافظه و حریم خصوصی») above the switch.
+  final String? title;
 
   @override
   State<Gate3ProfileMemoryControl> createState() =>
@@ -150,6 +153,14 @@ class _Gate3ProfileMemoryControlState extends State<Gate3ProfileMemoryControl> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (widget.title != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      widget.title!,
+                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: SediGlass.inkDeep),
+                    ),
+                  ),
                 Row(
                   children: [
                     Container(

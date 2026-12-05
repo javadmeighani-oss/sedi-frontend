@@ -32,6 +32,10 @@ class ProfileTileSpec {
   /// [ProfileSectionPage] frame with this tile's title.
   final bool ownPage;
 
+  /// R-151: an INLINE tile shows its body right in the mosaic (a full-width card, e.g. the user's details or the memory switch) and
+  /// never navigates; [page] builds that body. It always takes a whole row.
+  final bool inline;
+
   const ProfileTileSpec({
     required this.id,
     required this.icon,
@@ -40,6 +44,7 @@ class ProfileTileSpec {
     this.subtitle = '',
     this.wide = false,
     this.ownPage = false,
+    this.inline = false,
   });
 }
 
@@ -56,8 +61,17 @@ class ProfileTileGrid extends StatelessWidget {
     var i = 0;
     while (i < tiles.length) {
       final t = tiles[i];
-      final pair = !t.wide && i + 1 < tiles.length && !tiles[i + 1].wide;
-      rows.add(Row(
+      if (t.inline) {
+        // R-151: the body is its own card; it fills the row and keeps the tile key for tests / deep links.
+        rows.add(KeyedSubtree(key: Key('profile_tile_${t.id}'), child: Builder(builder: t.page)));
+        rows.add(const SizedBox(height: 10));
+        i += 1;
+        continue;
+      }
+      final pair = !t.wide && i + 1 < tiles.length && !tiles[i + 1].wide && !tiles[i + 1].inline;
+      rows.add(IntrinsicHeight(
+          child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Expanded(child: _ProfileTile(spec: t, height: tileHeight)),
           if (pair) ...[
@@ -69,7 +83,7 @@ class ProfileTileGrid extends StatelessWidget {
             const Expanded(child: SizedBox.shrink()),
           ],
         ],
-      ));
+      )));
       rows.add(const SizedBox(height: 10));
       i += pair ? 2 : 1;
     }
@@ -108,12 +122,14 @@ class _ProfileTile extends StatelessWidget {
           sigma: 18,
           child: DecoratedBox(
             decoration: SediGlass.card(radius),
-            child: SizedBox(
-              height: height,
+            // DEBT-156: [height] is a MINIMUM, so a large accessibility font grows the tile instead of overflowing it.
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: height),
               child: Padding(
                 padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Container(
                       width: 38,
@@ -121,20 +137,28 @@ class _ProfileTile extends StatelessWidget {
                       decoration: SediGlass.tile(),
                       child: Icon(spec.icon, size: 22, color: SediGlass.ink),
                     ),
-                    const Spacer(),
-                    Text(
-                      spec.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: SediGlass.inkDeep),
-                    ),
-                    if (spec.subtitle.isNotEmpty)
-                      Text(
-                        spec.subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            spec.title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w800, color: SediGlass.inkDeep),
+                          ),
+                          if (spec.subtitle.isNotEmpty)
+                            Text(
+                              spec.subtitle,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 11.5, color: AppTheme.textSecondary),
+                            ),
+                        ],
                       ),
+                    ),
                   ],
                 ),
               ),
