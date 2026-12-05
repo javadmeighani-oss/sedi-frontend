@@ -721,6 +721,14 @@ class SediCopy {
       'ar': 'أريد برنامجًا رياضيًا تجهّزه لي.',
       'en': 'I want you to prepare an exercise programme for me.',
     },
+    // R-150: the profile mosaic - one tile per section (title + one live line).
+    'profile.tile.plan': {'fa': 'اشتراک من', 'ar': 'اشتراكي', 'en': 'My plan'},
+    'profile.tile.plan.sub': {'fa': 'پلن‌ها و مصرف امروز', 'ar': 'الخطط واستهلاك اليوم', 'en': 'Plans and today\'s use'},
+    'profile.tile.summary.sub': {'fa': 'تصویر کلی از تو', 'ar': 'صورة عامة عنك', 'en': 'The big picture of you'},
+    'profile.tile.memory.sub': {'fa': 'آنچه صدی به یاد دارد', 'ar': 'ما يتذكره صدي', 'en': 'What Sedi remembers'},
+    'profile.tile.places.sub': {'fa': 'برای مراقبت‌های اورژانسی', 'ar': 'للرعاية الطارئة', 'en': 'For emergency care'},
+    'profile.tile.privacy': {'fa': 'حافظه و حریم خصوصی', 'ar': 'الذاكرة والخصوصية', 'en': 'Memory and privacy'},
+    'profile.tile.privacy.sub': {'fa': 'کنترل حافظهٔ صدی', 'ar': 'التحكم بذاكرة صدي', 'en': 'Control Sedi\'s memory'},
     // R-149: programme cards (name, how to run it, talk, feedback, own chart, export).
     'programme.items.title': {'fa': 'برنامه و چگونگی اجرا', 'ar': 'البرنامج وطريقة التنفيذ', 'en': 'The programme and how to run it'},
     'programme.week': {'fa': 'این هفته {n}٪', 'ar': 'هذا الأسبوع {n}٪', 'en': 'This week {n}%'},

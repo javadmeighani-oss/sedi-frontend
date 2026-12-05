@@ -159,7 +159,7 @@ void main() {
     final src = File(
       'lib/features/gate3_interactive/presentation/pages/gate3_profile_page.dart',
     ).readAsStringSync();
-    final summaryCallIdx = src.indexOf('_buildSummaryCard(l10n)');
+    final summaryCallIdx = src.indexOf('_buildSummaryCard(');
     final logoutCallIdx =
         src.indexOf('AuthHelper.performLogout(context: context)');
     expect(summaryCallIdx, greaterThanOrEqualTo(0));
