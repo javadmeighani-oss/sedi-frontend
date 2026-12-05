@@ -20,6 +20,7 @@ import '../gate3_localization.dart';
 import '../gate3_memory_l10n.dart';
 import '../profile_language_change.dart';
 import 'gate3_memory_page.dart';
+import '../../../../services/plans/plans_service.dart';
 import '../../../plans/presentation/pages/usage_page.dart';
 import '../widgets/a3_destination_surface.dart';
 import '../widgets/a3_page_app_bar.dart';
@@ -34,7 +35,10 @@ import '../widgets/user_places_card.dart';
 /// A3 Profile — user info, user summary, Memory & Privacy, Log out.
 /// Pilot V1 (R-034/R-035): one glass screen, icons before words, the Sedi sphere beside the title.
 class Gate3ProfilePage extends StatefulWidget {
-  const Gate3ProfilePage({super.key});
+  const Gate3ProfilePage({super.key, this.plansService});
+
+  /// Test seam: the plan name on the «اشتراک من» tile comes from the usage read.
+  final PlansService? plansService;
 
   @override
   State<Gate3ProfilePage> createState() => _Gate3ProfilePageState();
@@ -54,6 +58,8 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
   MeProfileDto? _me = ProfileSnapshotCache.me;
   String _canonicalSummary = ProfileSnapshotCache.summary;
   String? _error;
+  // R-151: the plan TYPE by name for the «اشتراک من» tile (null until the usage read answers; never guessed).
+  String? _planName;
   String? _phoneFlowError;
   String? _phoneFlowSuccess;
   bool _changingPhone = false;
@@ -69,6 +75,18 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
   void initState() {
     super.initState();
     _load(force: false);
+    _loadPlanName();
+  }
+
+  Future<void> _loadPlanName() async {
+    try {
+      final r = await (widget.plansService ?? PlansService()).fetchUsage(SediLocaleController.instance.languageCode);
+      final name = r.data?.planName.trim() ?? '';
+      if (!mounted || name.isEmpty) return;
+      setState(() => _planName = name);
+    } catch (_) {
+      // fail-open: the tile keeps its generic line
+    }
   }
 
   @override
@@ -253,47 +271,43 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
           children: [
             const SediSceneBackdrop(),
             // No loading state: the cache paints the page at once; the pull-down refresh has its own indicator.
-            RefreshIndicator(
-                color: AppTheme.gate2ButtonOlive,
-                onRefresh: _load,
-                child: LayoutBuilder(
-                  builder: (context, box) {
-                    return SingleChildScrollView(
+            // R-151: the logout box is OUTSIDE the scroll area, always at the bottom of the page (hidden only while the keyboard is up).
+            Column(
+              children: [
+                Expanded(
+                  child: RefreshIndicator(
+                    color: AppTheme.gate2ButtonOlive,
+                    onRefresh: _load,
+                    child: SingleChildScrollView(
                       physics: const AlwaysScrollableScrollPhysics(),
-                      padding: EdgeInsets.fromLTRB(24, top, 24, 20),
-                      child: ConstrainedBox(
-                        // Everything fits one screen; the scroll only exists for the keyboard and tiny screens.
-                        constraints: BoxConstraints(
-                          minHeight: (box.maxHeight - top - 20)
-                              .clamp(0.0, double.infinity)
-                              .toDouble(),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (_error != null)
-                              Padding(
-                                padding: const EdgeInsets.only(bottom: 12),
-                                child: A3DestinationCard(
-                                  child: Text(
-                                    _error!,
-                                    style: const TextStyle(
-                                      color: AppTheme.dangerRed,
-                                    ),
-                                  ),
+                      padding: EdgeInsets.fromLTRB(24, top, 24, 12),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (_error != null)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: A3DestinationCard(
+                                child: Text(
+                                  _error!,
+                                  style: const TextStyle(color: AppTheme.dangerRed),
                                 ),
                               ),
-                            // R-150: the profile is a MOSAIC - every section is one tile (see _tiles); a new section = one new entry.
-                            ProfileTileGrid(tiles: _tiles(l10n)),
-                            const SizedBox(height: 14),
-                            _logoutButton(l10n),
-                          ],
-                        ),
+                            ),
+                          // R-150: the profile is a MOSAIC - every section is one tile (see _tiles); a new section = one new entry.
+                          ProfileTileGrid(tiles: _tiles(l10n)),
+                        ],
                       ),
-                    );
-                  },
+                    ),
+                  ),
                 ),
-              ),
+                if (MediaQuery.of(context).viewInsets.bottom == 0)
+                  Padding(
+                    padding: EdgeInsets.fromLTRB(24, 4, 24, MediaQuery.of(context).padding.bottom + 14),
+                    child: _logoutButton(l10n),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
@@ -309,19 +323,29 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
   List<ProfileTileSpec> _tiles(Gate3Localization l10n) {
     String t(String key) => SediCopy.t(key, SediLocaleController.instance.languageCode);
     return [
+      // R-151: the user's details and the memory switch live INSIDE the mosaic (inline, editable in place), in this order.
       ProfileTileSpec(
         id: 'details',
         icon: Icons.person_outline_rounded,
         title: l10n.userInformationSection,
         subtitle: _me?.name ?? '',
-        wide: true,
-        page: (_) => _live(() => _detailsCard(_l10n)),
+        inline: true,
+        page: (_) => _detailsCard(_l10n),
+      ),
+      ProfileTileSpec(
+        id: 'privacy',
+        icon: Icons.shield_outlined,
+        title: t('profile.tile.privacy'),
+        subtitle: t('profile.tile.privacy.sub'),
+        inline: true,
+        page: (_) => Gate3ProfileMemoryControl(title: t('profile.tile.privacy')),
       ),
       ProfileTileSpec(
         id: 'plan',
         icon: Icons.workspace_premium_outlined,
         title: t('profile.tile.plan'),
-        subtitle: t('profile.tile.plan.sub'),
+        // R-151: the plan TYPE by name once it is known
+        subtitle: _planName ?? t('profile.tile.plan.sub'),
         page: (_) => const ProfilePlanCard(),
       ),
       ProfileTileSpec(
@@ -349,13 +373,6 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
           padding: const EdgeInsets.all(12),
           child: UserPlacesCard(l10n: _l10n, showTitle: false),
         ),
-      ),
-      ProfileTileSpec(
-        id: 'privacy',
-        icon: Icons.shield_outlined,
-        title: t('profile.tile.privacy'),
-        subtitle: t('profile.tile.privacy.sub'),
-        page: (_) => const Gate3ProfileMemoryControl(),
       ),
     ];
   }
@@ -694,7 +711,9 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
           onTap: () => AuthHelper.performLogout(context: context),
           borderRadius: radius,
           child: Container(
-            height: 44,
+            // DEBT-156 class: a minimum, so a large accessibility font grows the pinned box instead of overflowing it.
+            constraints: const BoxConstraints(minHeight: 44),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: SediGlass.card(radius),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -702,14 +721,15 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                 const Icon(Icons.logout_rounded,
                     size: 24, color: SediPalette.skin700),
                 const SizedBox(width: 10),
-                Text(
+                Flexible(
+                    child: Text(
                   l10n.logoutApp,
                   style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     color: SediPalette.skin700,
                   ),
-                ),
+                )),
               ],
             ),
           ),
