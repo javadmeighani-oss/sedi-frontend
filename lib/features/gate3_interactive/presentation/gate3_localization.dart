@@ -418,9 +418,9 @@ class Gate3Localization {
   String get placesTitle => _t(en: 'My places', fa: 'مکان‌های من', ar: 'أماكني');
 
   String get placesHint => _t(
-        en: 'So Sedi can find doctors, clinics and pools truly near you. Your exact point stays private; only distances are used.',
-        fa: 'تا صدی دکتر، کلینیک و استخر را واقعاً نزدیک تو پیدا کند. نقطهٔ دقیق تو خصوصی می‌ماند و فقط فاصله‌ها به کار می‌رود.',
-        ar: 'ليجد صدي أطباء وعيادات ومسابح قريبة منك فعلاً. تبقى نقطتك الدقيقة خاصة ويُستخدم البعد فقط.',
+        en: 'Save your location for emergency care.',
+        fa: 'موقعیت خودت را برای مراقبت‌های اورژانسی ثبت کن.',
+        ar: 'سجّل موقعك للرعاية الطارئة.',
       );
 
   String placeName(String label) => label == 'work'

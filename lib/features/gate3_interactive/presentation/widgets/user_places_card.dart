@@ -91,7 +91,10 @@ class UserPlacesCard extends StatefulWidget {
   final PlaceLocator? locator;
   final MapOpener? mapOpener;
 
-  const UserPlacesCard({super.key, required this.l10n, this.service, this.locator, this.mapOpener});
+  /// R-150: on its own mosaic page the page title already says «My places», so the card can drop its own title row.
+  final bool showTitle;
+
+  const UserPlacesCard({super.key, required this.l10n, this.service, this.locator, this.mapOpener, this.showTitle = true});
 
   @override
   State<UserPlacesCard> createState() => _UserPlacesCardState();
@@ -221,28 +224,30 @@ class _UserPlacesCardState extends State<UserPlacesCard> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Row(
-          children: [
-            const Icon(Icons.place_rounded, size: 20, color: SediGlass.ink),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                l10n.placesTitle,
-                style: const TextStyle(
-                  color: AppTheme.textPrimary,
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
+        if (widget.showTitle) ...[
+          Row(
+            children: [
+              const Icon(Icons.place_rounded, size: 20, color: SediGlass.ink),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  l10n.placesTitle,
+                  style: const TextStyle(
+                    color: AppTheme.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
+            ],
+          ),
+          const SizedBox(height: 6),
+        ],
         Text(
           l10n.placesHint,
           style: const TextStyle(color: AppTheme.textPrimary, fontSize: 12.5, height: 1.5),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         _row('home', Icons.home_rounded),
         const SizedBox(height: 8),
         _row('work', Icons.work_rounded),

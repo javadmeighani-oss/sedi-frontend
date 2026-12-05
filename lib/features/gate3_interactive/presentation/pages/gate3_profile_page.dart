@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import '../../../../core/auth/auth_helper.dart';
 import '../../../../core/auth/auth_otp_service.dart';
 import '../../../../core/auth/auth_profile_service.dart';
+import '../../../../core/copy/sedi_copy.dart';
 import '../../../../core/locale/calendar_date_math.dart';
 import '../../../../core/locale/sedi_locale_controller.dart';
 import '../../../../core/profile/profile_snapshot_cache.dart';
@@ -25,6 +26,7 @@ import '../widgets/a3_page_app_bar.dart';
 import '../widgets/gate3_profile_memory_control.dart';
 import '../widgets/profile_identity_editor.dart';
 import '../widgets/profile_language_picker.dart';
+import '../widgets/profile_tile_grid.dart';
 import '../widgets/sedi_hologram_orb.dart';
 import '../widgets/sedi_scene_backdrop.dart';
 import '../widgets/user_places_card.dart';
@@ -44,6 +46,8 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
   final _phoneCtrl = TextEditingController();
   final _otpCtrl = TextEditingController();
   final _otpFocus = FocusNode();
+  // R-150: the section pages of the mosaic are pushed routes; this notifier makes them rebuild when this state changes (an edited name, a refreshed summary, a phone step).
+  final _rev = ValueNotifier<int>(0);
 
   // Painted at once from the snapshot cache (A1 already read /auth/me; A3 reads the rest in the background): the page
   // has no loading state (Javad 2026-10-31). The silent refresh below only updates what changed.
@@ -72,7 +76,14 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
     _phoneCtrl.dispose();
     _otpCtrl.dispose();
     _otpFocus.dispose();
+    _rev.dispose();
     super.dispose();
+  }
+
+  @override
+  void setState(VoidCallback fn) {
+    super.setState(fn);
+    _rev.value++;
   }
 
   /// Reads the profile, the summary and the memory switch together and refreshes SILENTLY (no spinner; the page is
@@ -272,92 +283,9 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                                   ),
                                 ),
                               ),
-                            Semantics(
-                              container: true,
-                              label: l10n.userInformationSection,
-                              child: _glassCard(
-                                strong: true,
-                                padding:
-                                    const EdgeInsets.fromLTRB(12, 6, 12, 7),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    // The name is editable (Javad 2026-11-09): a pencil beside it, like the phone.
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            _me?.name ?? '—',
-                                            style: const TextStyle(
-                                              fontSize: 20,
-                                              fontWeight: FontWeight.w800,
-                                              color: AppTheme.textPrimary,
-                                            ),
-                                          ),
-                                        ),
-                                        IconButton(
-                                          tooltip: l10n.profileEditNameTitle,
-                                          // R-149: the first card is 20% shorter - a compact pencil instead of the 48 dp touch box.
-                                          visualDensity: VisualDensity.compact,
-                                          padding: EdgeInsets.zero,
-                                          constraints: const BoxConstraints(
-                                              minWidth: 36, minHeight: 36),
-                                          icon: const Icon(
-                                            Icons.edit_outlined,
-                                            size: 22,
-                                            color: SediGlass.ink,
-                                          ),
-                                          onPressed: _editName,
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Row(
-                                      children: [
-                                        _factTile(
-                                          icon: Icons.cake_outlined,
-                                          label: l10n.profileDobLabel,
-                                          value: _formatDob(_me),
-                                          forceLtr: true,
-                                          onTap: _editBirth,
-                                        ),
-                                        const SizedBox(width: 10),
-                                        _factTile(
-                                          icon: _sexIcon(_me?.sex),
-                                          label: l10n.profileSexLabel,
-                                          value: l10n.profileSexValue(_me?.sex),
-                                          onTap: _editSex,
-                                        ),
-                                        const SizedBox(width: 10),
-                                        _factTile(
-                                          // A globe (Javad 2026-10-31): the language tile is a graphic, not a letter.
-                                          icon: Icons.language_rounded,
-                                          label: l10n.profileLanguageLabel,
-                                          value: _formatLanguage(
-                                              _me?.preferredLanguage),
-                                          onTap: _chooseLanguage,
-                                        ),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 5),
-                                    _phoneCard(l10n),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 9),
-                            const ProfilePlanCard(),
-                            const SizedBox(height: 9),
-                            _buildSummaryCard(l10n),
-                            const SizedBox(height: 9),
-                            // R-130: home / work points for «near me» searches
-                            _glassCard(
-                              padding: const EdgeInsets.all(12),
-                              child: UserPlacesCard(l10n: l10n),
-                            ),
-                            const SizedBox(height: 9),
-                            const Gate3ProfileMemoryControl(),
-                            const SizedBox(height: 9),
+                            // R-150: the profile is a MOSAIC - every section is one tile (see _tiles); a new section = one new entry.
+                            ProfileTileGrid(tiles: _tiles(l10n)),
+                            const SizedBox(height: 14),
                             _logoutButton(l10n),
                           ],
                         ),
@@ -366,6 +294,135 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                   },
                 ),
               ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ---- R-150: the mosaic ----
+
+  Widget _live(Widget Function() build) =>
+      ValueListenableBuilder<int>(valueListenable: _rev, builder: (_, __, ___) => build());
+
+  /// One entry per profile section. To add a section later: add ONE [ProfileTileSpec] here (and its body widget); nothing else changes.
+  List<ProfileTileSpec> _tiles(Gate3Localization l10n) {
+    String t(String key) => SediCopy.t(key, SediLocaleController.instance.languageCode);
+    return [
+      ProfileTileSpec(
+        id: 'details',
+        icon: Icons.person_outline_rounded,
+        title: l10n.userInformationSection,
+        subtitle: _me?.name ?? '',
+        wide: true,
+        page: (_) => _live(() => _detailsCard(_l10n)),
+      ),
+      ProfileTileSpec(
+        id: 'plan',
+        icon: Icons.workspace_premium_outlined,
+        title: t('profile.tile.plan'),
+        subtitle: t('profile.tile.plan.sub'),
+        page: (_) => const ProfilePlanCard(),
+      ),
+      ProfileTileSpec(
+        id: 'summary',
+        icon: Icons.auto_awesome_outlined,
+        title: l10n.userSummarySection,
+        subtitle: t('profile.tile.summary.sub'),
+        page: (_) => _live(() => _buildSummaryCard(_l10n)),
+      ),
+      ProfileTileSpec(
+        id: 'memory',
+        icon: Icons.history_rounded,
+        title: l10n.memoryOpen,
+        subtitle: t('profile.tile.memory.sub'),
+        ownPage: true,
+        page: (_) => const Gate3MemoryPage(),
+      ),
+      ProfileTileSpec(
+        id: 'places',
+        icon: Icons.place_outlined,
+        title: l10n.placesTitle,
+        subtitle: t('profile.tile.places.sub'),
+        // R-130: home / work points for «near me» searches
+        page: (_) => _glassCard(
+          padding: const EdgeInsets.all(12),
+          child: UserPlacesCard(l10n: _l10n, showTitle: false),
+        ),
+      ),
+      ProfileTileSpec(
+        id: 'privacy',
+        icon: Icons.shield_outlined,
+        title: t('profile.tile.privacy'),
+        subtitle: t('profile.tile.privacy.sub'),
+        page: (_) => const Gate3ProfileMemoryControl(),
+      ),
+    ];
+  }
+
+  /// The user-details section: the name (editable), birth date, sex, language and the phone row.
+  Widget _detailsCard(Gate3Localization l10n) {
+    return Semantics(
+      container: true,
+      label: l10n.userInformationSection,
+      child: _glassCard(
+        strong: true,
+        padding: const EdgeInsets.fromLTRB(12, 6, 12, 7),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // The name is editable (Javad 2026-11-09): a pencil beside it, like the phone.
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _me?.name ?? '—',
+                    style: const TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textPrimary,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  tooltip: l10n.profileEditNameTitle,
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
+                  icon: const Icon(Icons.edit_outlined, size: 22, color: SediGlass.ink),
+                  onPressed: _editName,
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                _factTile(
+                  icon: Icons.cake_outlined,
+                  label: l10n.profileDobLabel,
+                  value: _formatDob(_me),
+                  forceLtr: true,
+                  onTap: _editBirth,
+                ),
+                const SizedBox(width: 10),
+                _factTile(
+                  icon: _sexIcon(_me?.sex),
+                  label: l10n.profileSexLabel,
+                  value: l10n.profileSexValue(_me?.sex),
+                  onTap: _editSex,
+                ),
+                const SizedBox(width: 10),
+                _factTile(
+                  // A globe (Javad 2026-10-31): the language tile is a graphic, not a letter.
+                  icon: Icons.language_rounded,
+                  label: l10n.profileLanguageLabel,
+                  value: _formatLanguage(_me?.preferredLanguage),
+                  onTap: _chooseLanguage,
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            _phoneCard(l10n),
           ],
         ),
       ),
@@ -990,7 +1047,7 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
     }
   }
 
-  /// Sedi's overall summary of the user: one short paragraph (4 lines at most, justified) and a Memory chip.
+  /// Sedi's overall summary of the user: the whole paragraph, justified (R-150: it has its own mosaic page, so nothing is cut or collapsed).
   Widget _buildSummaryCard(Gate3Localization l10n) {
     final text = _canonicalSummary.trim();
     final body = text.isEmpty ? l10n.userSummaryEmpty : text;
@@ -1019,58 +1076,11 @@ class _Gate3ProfilePageState extends State<Gate3ProfilePage> {
                   ),
                 ),
               ),
-              Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(20),
-                  onTap: () {
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const Gate3MemoryPage(),
-                      ),
-                    );
-                  },
-                  child: Container(
-                    height: 40,
-                    padding: const EdgeInsetsDirectional.fromSTEB(12, 0, 14, 0),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(20),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: [
-                          Colors.white.withOpacity(0.75),
-                          Colors.white.withOpacity(0.28),
-                        ],
-                      ),
-                      border: Border.all(color: Colors.white.withOpacity(0.9)),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(Icons.history_rounded,
-                            size: 22, color: SediGlass.ink),
-                        const SizedBox(width: 7),
-                        Text(
-                          l10n.memoryOpen,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.w700,
-                            color: SediGlass.inkDeep,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
             ],
           ),
           const SizedBox(height: 10),
           Text(
             body,
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.justify,
             style: const TextStyle(
               color: AppTheme.textSecondary,
