@@ -309,4 +309,17 @@ void main() {
           reason: k);
     }
   });
+
+  // R-150 plain seed: the wish carries no instruction for Sedi and no kind of exercise - she gathers everything in the conversation.
+  test('R-150 plain seed: programme wishes are one plain sentence in every language', () {
+    for (final key in ['nutrition.seed.program', 'exercise.seed.pro']) {
+      for (final lang in ['fa', 'ar', 'en']) {
+        final text = SediCopy.t(key, lang);
+        expect(text.length < 70, true, reason: '\$key[\$lang] must stay one short wish');
+        for (final banned in ['فوراً', 'اول بپرس', 'مناسب خودم', 'فیزیوتراپی', 'باشگاه', 'physio', 'gym', 'first ask', 'at once', 'علاج طبيعي', 'نادٍ', 'فورًا']) {
+          expect(text.contains(banned), false, reason: '\$key[\$lang] must not contain \$banned');
+        }
+      }
+    }
+  });
 }

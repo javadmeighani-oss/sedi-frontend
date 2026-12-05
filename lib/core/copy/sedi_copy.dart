@@ -705,9 +705,9 @@ class SediCopy {
     'nutrition.programs.hint': {'fa': 'با صدی گفتگو کن تا همان برنامه‌ای که می‌خواهی آماده شود.', 'ar': 'تحدّث مع صدي ليُجهَّز البرنامج الذي تريده.', 'en': 'Talk to Sedi and she prepares the programme you have in mind.'},
     'nutrition.programs.talk': {'fa': 'صحبت با صدی', 'ar': 'تحدّث مع صدي', 'en': 'Talk to Sedi'},
     'nutrition.seed.program': {
-      'fa': 'می‌خواهم یک برنامهٔ غذایی مناسب خودم بسازم. فوراً برنامه نده؛ اول بپرس چه هدفی دارم و چه چیزهایی را باید بدانی.',
-      'ar': 'أريد إعداد برنامج غذائي يناسبني. لا تعطني برنامجًا فورًا؛ اسألني أولًا عن هدفي وما تحتاج أن تعرفه.',
-      'en': 'I want to prepare a nutrition programme that suits me. Do not hand me one at once; first ask me about my goal and what you need to know.',
+      'fa': 'می‌خواهم یک برنامهٔ غذایی برایم آماده کنی.',
+      'ar': 'أريد برنامجًا غذائيًا تجهّزه لي.',
+      'en': 'I want you to prepare a nutrition programme for me.',
     },
     'exercise.daily.talk': {'fa': 'صحبت با صدی دربارهٔ تمرین امروز', 'ar': 'تحدّث مع صدي عن تمرين اليوم', 'en': 'Talk to Sedi about the exercise of today'},
     'exercise.seed.daily': {
@@ -717,9 +717,9 @@ class SediCopy {
     },
     'exercise.proBox.talk': {'fa': 'صحبت با صدی', 'ar': 'تحدّث مع صدي', 'en': 'Talk to Sedi'},
     'exercise.seed.pro': {
-      'fa': 'می‌خواهم یک برنامهٔ تمرین حرفه‌ای بسازم؛ فیزیوتراپی، باشگاه یا ورزش دیگر. فوراً برنامه نده؛ اول بپرس چه نوع برنامه‌ای می‌خواهم، ورزشکار هستم یا نه، و آیا می‌خواهم برنامه‌ام را داخل صدی اجرا کنم.',
-      'ar': 'أريد بناء برنامج تمرين احترافي؛ علاج طبيعي أو نادٍ أو رياضة أخرى. لا تعطني برنامجًا فورًا؛ اسألني أولًا عن نوع البرنامج، وهل أنا رياضي، وهل أريد تنفيذ برنامجي داخل صدي.',
-      'en': 'I want to build a professional training programme: physiotherapy, gym or another sport. Do not hand me one at once; first ask what kind of programme I want, whether I am an athlete, and whether I want to run my own programme inside Sedi.',
+      'fa': 'می‌خواهم یک برنامهٔ ورزشی برایم آماده کنی.',
+      'ar': 'أريد برنامجًا رياضيًا تجهّزه لي.',
+      'en': 'I want you to prepare an exercise programme for me.',
     },
     // R-149: programme cards (name, how to run it, talk, feedback, own chart, export).
     'programme.items.title': {'fa': 'برنامه و چگونگی اجرا', 'ar': 'البرنامج وطريقة التنفيذ', 'en': 'The programme and how to run it'},
