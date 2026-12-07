@@ -279,6 +279,7 @@ jobs:
             test/r133_exercise_progress_fe_test.dart \
             test/r144_fe_a_test.dart \
             test/r149_programmes_fe_test.dart \
+            test/r159_exercise_page_test.dart \
             test/r150_profile_mosaic_test.dart \
             test/pilot_ui_v2_profile_test.dart \
             test/pilot_ui_v2_lifestyle_test.dart \

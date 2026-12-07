@@ -211,38 +211,6 @@ void main() {
     });
   });
 
-  group('exercise page (R-149)', () {
-    testWidgets(
-        'the progress chart card sits INSIDE the professional box; nothing outside it',
-        (tester) async {
-      await tester.pumpWidget(
-          MaterialApp(home: LifestyleExercisePage(service: _Fake())));
-      await tester.pumpAndSettle();
-      expect(find.text(_fa('exercise.progress')), findsOneWidget);
-      final box = find.ancestor(
-          of: find.text(_fa('exercise.proBox.title')),
-          matching: find.byType(SediSoftCard));
-      expect(
-          find.descendant(
-              of: box, matching: find.text(_fa('exercise.progress'))),
-          findsOneWidget);
-    });
-
-    testWidgets(
-        'a prepared exercise programme shows as its own card inside the professional box',
-        (tester) async {
-      await tester.pumpWidget(MaterialApp(
-          home: LifestyleExercisePage(
-              service: _Fake(cards: [_card('exercise')]))));
-      await tester.pumpAndSettle();
-      final box = find.ancestor(
-          of: find.text(_fa('exercise.proBox.title')),
-          matching: find.byType(SediSoftCard));
-      expect(find.descendant(of: box, matching: find.text('برنامهٔ صبح')),
-          findsOneWidget);
-    });
-  });
-
   group('programme chart page (R-148 / R-149)', () {
     testWidgets(
         'the PDF export is INSIDE the chart card and says it is coming soon',

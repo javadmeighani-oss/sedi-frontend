@@ -13,6 +13,21 @@ List<Map<String, dynamic>> _list(Object? v) => v is List
     ? v.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList()
     : <Map<String, dynamic>>[];
 
+List<int> _ints(Object? v) =>
+    v is List ? v.map(_int).whereType<int>().toList() : <int>[];
+
+/// R-159: one planned day of an item - `done`, `skipped` (with the bounded reason), `missed` or `today` (still open).
+class ProgrammeLogEntry {
+  final String day;
+  final String state;
+  final String reason;
+
+  const ProgrammeLogEntry({required this.day, required this.state, this.reason = ''});
+
+  factory ProgrammeLogEntry.fromJson(Map<String, dynamic> j) =>
+      ProgrammeLogEntry(day: _str(j['day']), state: _str(j['state']), reason: _str(j['reason']));
+}
+
 /// Planned vs done sessions of a week or a month, with the percent (null while nothing was planned).
 class ProgrammeAdherence {
   final int planned;
@@ -38,6 +53,8 @@ class ProgrammeItem {
   final int minutes;
   final int kcal;
   final String slot;
+  final List<int> days; // ISO weekdays, 1 = Monday ... 7 = Sunday
+  final List<ProgrammeLogEntry> log; // the last 7 planned days (R-159)
 
   const ProgrammeItem(
       {required this.key,
@@ -45,7 +62,20 @@ class ProgrammeItem {
       this.time = '',
       this.minutes = 0,
       this.kcal = 0,
-      this.slot = ''});
+      this.slot = '',
+      this.days = const [],
+      this.log = const []});
+
+  /// The state of this item on a day (default: today, the phone's calendar day): done | skipped | open.
+  String stateOn([DateTime? now]) {
+    final d = now ?? DateTime.now();
+    final iso =
+        '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+    for (final e in log) {
+      if (e.day == iso && (e.state == 'done' || e.state == 'skipped')) return e.state;
+    }
+    return 'open';
+  }
 
   factory ProgrammeItem.fromJson(Map<String, dynamic> j) => ProgrammeItem(
         key: _str(j['key']),
@@ -54,6 +84,8 @@ class ProgrammeItem {
         minutes: _int(j['minutes']) ?? 0,
         kcal: _int(j['kcal']) ?? 0,
         slot: _str(j['slot']),
+        days: _ints(j['days']),
+        log: _list(j['log']).map(ProgrammeLogEntry.fromJson).toList(),
       );
 }
 
@@ -166,6 +198,61 @@ class ProgrammeProgress {
       percent: _int(summary['percent']),
       week: ProgrammeAdherence.fromJson(summary['week']),
       month: ProgrammeAdherence.fromJson(summary['month']),
+    );
+  }
+}
+
+/// R-160: one food of a nutrition suggestion.
+class NutritionItem {
+  final String name;
+  final String unit;
+  final double qty;
+  final int kcal;
+
+  const NutritionItem({required this.name, this.unit = '', this.qty = 1, this.kcal = 0});
+
+  factory NutritionItem.fromJson(Map<String, dynamic> j) => NutritionItem(
+        name: _str(j['name']),
+        unit: _str(j['unit']),
+        qty: j['qty'] is num ? (j['qty'] as num).toDouble() : 1,
+        kcal: _int(j['kcal']) ?? 0,
+      );
+}
+
+/// R-160: the foods to have BEFORE or AFTER the session, with Sedi's one-line tip.
+class NutritionPart {
+  final int kcal;
+  final String tip;
+  final List<NutritionItem> items;
+
+  const NutritionPart({this.kcal = 0, this.tip = '', this.items = const []});
+
+  static NutritionPart? from(Object? v) {
+    final j = _map(v);
+    if (j.isEmpty) return null;
+    final items = _list(j['items']).map(NutritionItem.fromJson).where((i) => i.name.isNotEmpty).toList();
+    return items.isEmpty ? null : NutritionPart(kcal: _int(j['kcal']) ?? 0, tip: _str(j['tip']), items: items);
+  }
+}
+
+/// `GET /lifestyle/programmes/{id}/nutrition` - status: ok | none | withheld | ask_allergy.
+class ProgrammeNutrition {
+  final String status;
+  final String message;
+  final NutritionPart? before;
+  final NutritionPart? after;
+
+  const ProgrammeNutrition({this.status = 'none', this.message = '', this.before, this.after});
+
+  bool get hasFoods => status == 'ok' && (before != null || after != null);
+
+  factory ProgrammeNutrition.fromJson(Object? json) {
+    final j = _map(json);
+    return ProgrammeNutrition(
+      status: _str(j['status']).isEmpty ? 'none' : _str(j['status']),
+      message: _str(j['message']),
+      before: NutritionPart.from(j['before']),
+      after: NutritionPart.from(j['after']),
     );
   }
 }

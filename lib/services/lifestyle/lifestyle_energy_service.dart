@@ -86,6 +86,16 @@ class LifestyleEnergyService {
     return _api.post<Object>('/lifestyle/programmes/$id/feedback', body: {'rating': rating, 'channel': 'schedule'}, parser: (d) => d ?? true);
   }
 
+  /// `POST /lifestyle/programmes/{id}/skip` - «not done today» with a bounded reason (no_time | tired | pain | too_hard | other).
+  Future<ApiResponse<Object>> skipProgramme(String id, String item, String reason) {
+    return _api.post<Object>('/lifestyle/programmes/$id/skip', body: {'item': item, 'reason': reason, 'channel': 'schedule'}, parser: (d) => d ?? true);
+  }
+
+  /// `GET /lifestyle/programmes/{id}/nutrition` - the foods that go with this exercise programme (before / after the session).
+  Future<ApiResponse<ProgrammeNutrition>> fetchProgrammeNutrition(String id) {
+    return _api.get<ProgrammeNutrition>('/lifestyle/programmes/$id/nutrition', parser: (d) => ProgrammeNutrition.fromJson(d));
+  }
+
   /// `POST /lifestyle/programmes/{id}/done` - the user did one step of the programme (same ledger as a free report).
   Future<ApiResponse<Object>> markProgrammeDone(String id, String item) {
     return _api.post<Object>('/lifestyle/programmes/$id/done', body: {'item': item, 'channel': 'schedule'}, parser: (d) => d ?? true);

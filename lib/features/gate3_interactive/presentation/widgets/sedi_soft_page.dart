@@ -61,12 +61,16 @@ class SediSoftPage extends StatelessWidget {
                 keyedLogo: false,
               ),
               const SizedBox(width: 10),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: SediGlass.inkDeep,
+              Flexible(
+                child: Text(
+                  title,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: SediGlass.inkDeep,
+                  ),
                 ),
               ),
             ],
