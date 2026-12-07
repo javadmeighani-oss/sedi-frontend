@@ -183,6 +183,20 @@ void main() {
       expect(svc.calls, contains('skip:p1:a1:too_hard'));
     });
 
+    testWidgets('the reason sheet scrolls on a short (landscape) screen so every reason can be chosen', (tester) async {
+      final svc = await open(tester);
+      await tester.tap(find.text(_fa('programme.notdone')));
+      await tester.pumpAndSettle();
+      await tester.binding.setSurfaceSize(const Size(700, 260)); // landscape phone: the sheet is shorter than its content
+      await tester.pumpAndSettle();
+      final sheet = find.ancestor(of: find.text(_fa('programme.notdone.title')), matching: find.byType(SingleChildScrollView)).first;
+      await tester.dragUntilVisible(find.text(_fa('programme.skipopt.other')), sheet, const Offset(0, -80));
+      await tester.tap(find.text(_fa('programme.skipopt.other')));
+      await tester.pumpAndSettle();
+      expect(svc.calls, contains('skip:p1:a1:other'));
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('an item answered today shows the answer instead of the buttons', (tester) async {
       await open(tester, todayState: 'skipped');
       expect(find.text(_fa('programme.today.skipped')), findsOneWidget);

@@ -86,10 +86,12 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
   Future<void> _notDone(ProgrammeItem item) async {
     final reason = await showModalBottomSheet<String>(
       context: context,
+      isScrollControlled: true, // R-159 Codex P2: a short (landscape) screen scrolls the five reasons instead of hiding the lower ones
       backgroundColor: Colors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
+          child: Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -103,6 +105,7 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
                   child: SediCapsuleButton(label: _t('programme.skipopt.$r'), height: 40, onTap: () => Navigator.of(ctx).pop(r)),
                 ),
             ],
+          ),
           ),
         ),
       ),
