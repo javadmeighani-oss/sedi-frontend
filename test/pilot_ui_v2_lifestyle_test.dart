@@ -51,8 +51,7 @@ void main() {
       'LifestyleHealthPage()',
       'LifestyleHistoryPage()',
       'LifestyleSchedulePage()',
-      'LifestyleNutritionPage()',
-      'LifestyleExercisePage()',
+      'LifestyleFitnessPage()',
     ]) {
       expect(page.contains('const $name'), isTrue, reason: name);
     }
