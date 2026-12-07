@@ -121,7 +121,11 @@ class _MessageBubbleState extends State<MessageBubble> {
     // R-120 am.2: a doctor introduction is ONE bubble - the opening line, then each doctor with his link right under him, then the rest.
     final inBubble = widget.isSedi && !widget.showTyping ? widget.links.where((l) => l.inBubble).toList() : const <ChatLink>[];
     final outside = widget.links.where((l) => !l.inBubble || widget.showTyping).toList();
-    final split = inBubble.isEmpty ? null : DoctorListSplit.of(widget.message, [for (final d in inBubble) d.doctorName]);
+    final split = inBubble.isEmpty
+        ? null
+        : inBubble.every((d) => d.isArticle)
+            ? DoctorListSplit.ofArticles(widget.message) // R-157: opening + answer, the result cards, then the closing paragraph
+            : DoctorListSplit.of(widget.message, [for (final d in inBubble) d.doctorName]);
 
     final label = widget.typingLabel;
     final text = widget.showTyping
@@ -436,6 +440,14 @@ class DoctorListSplit {
   final String tail;
 
   const DoctorListSplit(this.head, this.tail);
+
+  /// R-157: search results are not «•» lines in the text - the text is the opening and the answer, its LAST paragraph is the closing that
+  /// follows the cards (a single paragraph stays whole before the cards).
+  static DoctorListSplit ofArticles(String message) {
+    final paragraphs = message.trim().split(RegExp(r'\n\s*\n'));
+    if (paragraphs.length < 2) return DoctorListSplit(message.trim(), '');
+    return DoctorListSplit(paragraphs.sublist(0, paragraphs.length - 1).join('\n\n').trim(), paragraphs.last.trim());
+  }
 
   /// Only the «•» lines of the doctors drawn from the links ([names]) - and their indented second lines - are left out; any other line
   /// (another doctor without a page, bulleted advice) stays where it was (Codex P2, PR 34).
