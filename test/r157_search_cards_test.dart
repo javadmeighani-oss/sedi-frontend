@@ -48,6 +48,14 @@ void main() {
     expect(parsed.inBubble && parsed.index == 2 && parsed.note == 'n', isTrue);
   });
 
+  test('R-158: an exercise video or picture is a result card too, with its title and blue link', () {
+    for (final kind in ['video', 'image']) {
+      final c = ChatLink.fromJson({'label': 'تماشای ویدیوی آموزش در youtube.com', 'url': 'https://www.youtube.com/watch?v=a', 'kind': kind, 'title': 'پلانک', 'index': 1})!;
+      expect(c.inBubble && c.isArticle, isTrue, reason: kind);
+    }
+    expect(const ChatLink(label: 'x', url: 'https://a.ir/b', kind: 'video').inBubble, isFalse); // no title = a plain link below
+  });
+
   test('the text splits into opening + answer and the closing paragraph', () {
     final s = DoctorListSplit.ofArticles(message);
     expect(s.head, '$_open\n\n$_body');
