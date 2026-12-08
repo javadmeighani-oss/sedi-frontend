@@ -81,8 +81,12 @@ class ChatLink {
     return digits.replaceAll('+', '').length >= 5 ? Uri(scheme: 'tel', path: digits) : null;
   }
 
-  /// A doctor shown INSIDE the bubble with his link under him.
-  bool get inBubble => kind == 'provider' && title.isNotEmpty;
+  /// R-157 (Javad 2026-12-06): a web-search result (`article`) is drawn like a doctor - its OWN bubble with number, title, site + date, a short
+  /// finding and the blue link under it.
+  bool get isArticle => kind == 'article';
+
+  /// A doctor (or a search result, R-157) shown INSIDE the bubble with the link under it.
+  bool get inBubble => (kind == 'provider' || isArticle) && title.isNotEmpty;
 
   /// The doctor's name as the reply's «•» line starts with it (the title is «name — specialty»).
   String get doctorName => title.split(' — ').first.trim();

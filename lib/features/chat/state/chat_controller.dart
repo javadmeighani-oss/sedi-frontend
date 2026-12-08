@@ -545,7 +545,7 @@ class ChatController extends ChangeNotifier {
     _finishRevealNow();
     // R-120 am.4 (Javad 2026-11-28): a doctor introduction is revealed in its OWN bubbles from the first moment - the opening line word by
     // word, then each doctor's card whole (his «•» line is one chunk and his link arrives with it), then the closing text in its bubble.
-    final doctors = links.where((l) => l.inBubble).toList();
+    final doctors = links.where((l) => l.inBubble && !l.isArticle).toList(); // R-157: search-result cards appear once the text is spoken
     bool startsDoctor(String line) => doctors.any((d) => d.startsDoctorLine(line));
     final tokens = doctors.isEmpty ? NaturalReveal.tokens(text) : NaturalReveal.tokensKeepingItems(text, startsDoctor);
     if (tokens.length <= 1) {
