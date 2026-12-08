@@ -13,10 +13,10 @@ import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_health_
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_page.dart';
 
 void main() {
-  test('1 lifestyle has exactly 5 primary sections', () {
+  test('1 lifestyle has exactly 4 primary sections', () {
     final l10n = LifestyleL10n('en');
-    expect(l10n.sectionTitles.length, 5);
-    expect(l10n.sectionTitles.toSet().length, 5);
+    expect(l10n.sectionTitles.length, 4);
+    expect(l10n.sectionTitles.toSet().length, 4);
   });
 
   test('2/3 health top icon removed; profile/lifestyle/gadgets/notifications present',

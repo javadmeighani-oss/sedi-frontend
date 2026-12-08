@@ -55,15 +55,21 @@ class LifestyleL10n {
         ar: 'خطتك الأسبوعية للتمرين',
       );
 
-  List<String> get sectionTitles =>
-      [health, myHistory, mySchedule, nutritionPlan, exercisePlan];
+  /// R-161: one «Fitness» box holds the nutrition programmes and the exercise training.
+  String get fitness => _t(en: 'Fitness', fa: 'تناسب اندام', ar: 'اللياقة البدنية');
+  String get fitnessSubtitle => _t(
+        en: 'Nutrition programmes and exercise training',
+        fa: 'برنامهٔ تغذیه و تمرینات ورزشی تو',
+        ar: 'برامج التغذية والتمارين الرياضية',
+      );
+
+  List<String> get sectionTitles => [health, myHistory, mySchedule, fitness];
 
   List<String> get sectionSubtitles => [
         healthSubtitle,
         historySubtitle,
         scheduleSubtitle,
-        nutritionSubtitle,
-        exerciseSubtitle,
+        fitnessSubtitle,
       ];
 
   String get hrStable =>

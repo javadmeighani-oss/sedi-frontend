@@ -9,7 +9,7 @@ import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_page.da
 String _read(String path) => File(path).readAsStringSync();
 
 void main() {
-  test('Lifestyle hub is a Shell-canvas 5-card destination with subtitles', () {
+  test('Lifestyle hub is a Shell-canvas 4-card destination with subtitles', () {
     final page = _read(
       'lib/features/lifestyle/presentation/pages/lifestyle_page.dart',
     );
@@ -23,8 +23,7 @@ void main() {
     expect(page.contains('LifestyleHealthPage'), isTrue);
     expect(page.contains('LifestyleHistoryPage'), isTrue);
     expect(page.contains('LifestyleSchedulePage'), isTrue);
-    expect(page.contains('LifestyleNutritionPage'), isTrue);
-    expect(page.contains('LifestyleExercisePage'), isTrue);
+    expect(page.contains('LifestyleFitnessPage'), isTrue); // R-161: nutrition + exercise live inside it
     expect(page.contains('lifestyle_weekly_plan_view'), isFalse);
     expect(page.contains('openLifestyleChat'), isTrue);
     expect(page.contains('Navigator.of(context).popUntil'), isTrue);
@@ -46,33 +45,30 @@ void main() {
       'Health',
       'My History',
       'My Schedule',
-      'Nutrition Plan',
-      'Exercise Plan',
+      'Fitness',
     ];
     expect(LifestyleL10n('en').sectionTitles, titlesEn);
-    expect(LifestyleL10n('en').sectionTitles.length, 5);
+    expect(LifestyleL10n('en').sectionTitles.length, 4);
     expect(LifestyleL10n('fa').sectionTitles, [
       'سلامت',
       'تاریخچه من',
       'برنامه من',
-      'برنامه تغذیه',
-      'برنامه ورزش',
+      'تناسب اندام',
     ]);
     expect(LifestyleL10n('ar').sectionTitles, [
       'الصحة',
       'سجلي',
       'جدولي',
-      'خطة التغذية',
-      'خطة التمرين',
+      'اللياقة البدنية',
     ]);
 
     for (final lang in ['en', 'fa', 'ar']) {
       final l10n = LifestyleL10n(lang);
-      expect(l10n.sectionSubtitles.length, 5);
+      expect(l10n.sectionSubtitles.length, 4);
       for (final subtitle in l10n.sectionSubtitles) {
         expect(subtitle.trim().isNotEmpty, isTrue);
       }
-      expect(l10n.sectionTitles.toSet().length, 5);
+      expect(l10n.sectionTitles.toSet().length, 4);
     }
     expect(LifestyleL10n('en').isRtl, isFalse);
     expect(LifestyleL10n('fa').isRtl, isTrue);
@@ -104,7 +100,7 @@ void main() {
     expect(hub.contains('popUntil((route) => route.isFirst)'), isTrue);
   });
 
-  testWidgets('hub renders five tappable cards on the Shell canvas',
+  testWidgets('hub renders four tappable cards (R-161) on the Shell canvas',
       (tester) async {
     await tester.pumpWidget(const MaterialApp(home: LifestylePage()));
     await tester.pump();
@@ -126,7 +122,6 @@ void main() {
     expect(find.byIcon(Icons.history), findsOneWidget);
     // pilot V1 (R-034): the schedule and exercise cards got new glyphs (calendar-check, dumbbell)
     expect(find.byIcon(Icons.event_available_outlined), findsOneWidget);
-    expect(find.byIcon(Icons.restaurant_outlined), findsOneWidget);
     expect(find.byIcon(Icons.fitness_center_outlined), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

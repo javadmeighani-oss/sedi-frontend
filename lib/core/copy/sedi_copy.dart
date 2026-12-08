@@ -729,6 +729,12 @@ class SediCopy {
     'profile.tile.places.sub': {'fa': 'برای مراقبت‌های اورژانسی', 'ar': 'للرعاية الطارئة', 'en': 'For emergency care'},
     'profile.tile.privacy': {'fa': 'حافظه و حریم خصوصی', 'ar': 'الذاكرة والخصوصية', 'en': 'Memory and privacy'},
     'profile.tile.privacy.sub': {'fa': 'کنترل حافظهٔ صدی', 'ar': 'التحكم بذاكرة صدي', 'en': 'Control Sedi\'s memory'},
+    // R-161: the Fitness box (nutrition programmes + exercise training live inside it).
+    'fitness.title': {'fa': 'تناسب اندام', 'ar': 'اللياقة البدنية', 'en': 'Fitness'},
+    'fitness.nutrition.title': {'fa': 'برنامهٔ تغذیه', 'ar': 'برنامج التغذية', 'en': 'Nutrition programmes'},
+    'fitness.nutrition.hint': {'fa': 'با صدی برنامهٔ غذایی خودت را بساز و پیشرفتش را دنبال کن.', 'ar': 'أنشئ مع صدي برنامجك الغذائي وتابع تقدمه.', 'en': 'Build your meal programme with Sedi and follow its progress.'},
+    'fitness.exercise.title': {'fa': 'تمرینات ورزشی', 'ar': 'التمارين الرياضية', 'en': 'Exercise training'},
+    'fitness.exercise.hint': {'fa': 'تمریناتت را با صدی بچین و انجام‌شدن یا نشدنشان را ثبت کن.', 'ar': 'رتب تمارينك مع صدي وسجل ما أنجزته وما لم تنجزه.', 'en': 'Plan your training with Sedi and record what you did and what you did not.'},
     // R-149: programme cards (name, how to run it, talk, feedback, own chart, export).
     'exercise.start.title': {'fa': 'تمریناتت را شروع کن', 'ar': 'ابدأ تمارينك', 'en': 'Start your exercises'},
     'exercise.start.hint': {'fa': 'با صدی گفتگو کن تا برنامه‌ای که می‌خواهی را با هم بچینید.', 'ar': 'تحدّث مع صدي لنرتّب معًا البرنامج الذي تريده.', 'en': 'Talk to Sedi and put together the programme you want, step by step.'},

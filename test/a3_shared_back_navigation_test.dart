@@ -7,6 +7,7 @@ import 'package:sedi_app/features/devices/presentation/pages/devices_page.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/pages/gate3_profile_page.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/widgets/a3_page_app_bar.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_exercise_page.dart';
+import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_fitness_page.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_health_page.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_history_page.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_nutrition_page.dart';
@@ -188,6 +189,7 @@ void main() {
       const LifestyleSchedulePage(),
       const LifestyleNutritionPage(),
       const LifestyleExercisePage(),
+      const LifestyleFitnessPage(),
     ];
     for (final page in sections) {
       await pushDestination(tester, page: page);

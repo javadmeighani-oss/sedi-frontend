@@ -15,13 +15,12 @@ import '../../../gate3_interactive/presentation/widgets/sedi_scene_backdrop.dart
 import '../../domain/schedule_today.dart';
 import '../../logic/lifestyle_summary_cache.dart';
 import '../lifestyle_l10n.dart';
-import 'lifestyle_exercise_page.dart';
+import 'lifestyle_fitness_page.dart';
 import 'lifestyle_health_page.dart';
 import 'lifestyle_history_page.dart';
-import 'lifestyle_nutrition_page.dart';
 import 'lifestyle_schedule_page.dart';
 
-/// A3 Lifestyle hub — exactly five primary sections. Old sleep/water/mood UI retired here.
+/// A3 Lifestyle hub — four primary sections (R-161: nutrition + exercise live inside the Fitness box). Old sleep/water/mood UI retired here.
 /// Pilot V1 (R-034/R-035): glass bento cards, icon first; the Sedi sphere sits on the start side of the title.
 class LifestylePage extends StatefulWidget {
   const LifestylePage({super.key});
@@ -93,18 +92,12 @@ class _LifestylePageState extends State<LifestylePage> {
       const LifestyleSchedulePage(),
       _HubTint.schedule,
     );
-    final nutrition = _HubCard(
-      l10n.nutritionPlan,
-      l10n.nutritionSubtitle,
-      Icons.restaurant_outlined,
-      const LifestyleNutritionPage(),
-      _HubTint.nutrition,
-    );
-    final exercise = _HubCard(
-      l10n.exercisePlan,
-      l10n.exerciseSubtitle,
+    // R-161: ONE full-width Fitness box; the nutrition programmes and the exercise training are inside it.
+    final fitness = _HubCard(
+      l10n.fitness,
+      l10n.fitnessSubtitle,
       Icons.fitness_center_outlined,
-      const LifestyleExercisePage(),
+      const LifestyleFitnessPage(),
       _HubTint.exercise,
     );
 
@@ -200,21 +193,8 @@ class _LifestylePageState extends State<LifestylePage> {
                           const SizedBox(height: _gap),
                           Expanded(
                             flex: 150,
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                Expanded(
-                                  child: _LifestyleHubDestinationCard(
-                                    card: nutrition,
-                                  ),
-                                ),
-                                const SizedBox(width: _gap),
-                                Expanded(
-                                  child: _LifestyleHubDestinationCard(
-                                    card: exercise,
-                                  ),
-                                ),
-                              ],
+                            child: _LifestyleHubDestinationCard(
+                              card: fitness,
                             ),
                           ),
                         ],
@@ -563,7 +543,7 @@ class _SoftWavePainter extends CustomPainter {
   bool shouldRepaint(covariant _SoftWavePainter oldDelegate) => false;
 }
 
-/// Glass tints of the five cards (pistachio and shell family only).
+/// Glass tints of the four cards (pistachio and shell family only).
 class _HubTint {
   final List<Color> colors;
   const _HubTint(this.colors);
@@ -571,7 +551,6 @@ class _HubTint {
   static const health = _HubTint([Color(0x8CFFFFFF), Color(0x38ECF2CE)]);
   static const history = _HubTint([Color(0xB3FBF8EE), Color(0x42F2E8CC)]);
   static const schedule = _HubTint([Color(0x9ED5E383), Color(0x4DB8CB55)]);
-  static const nutrition = _HubTint([Color(0x94E7F0B0), Color(0x2EFFFFFF)]);
   static const exercise = _HubTint([Color(0x80BED26E), Color(0x29FFFFFF)]);
 }
 
