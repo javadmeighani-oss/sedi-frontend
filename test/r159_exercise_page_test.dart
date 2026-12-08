@@ -8,7 +8,6 @@ import 'package:sedi_app/core/locale/sedi_locale_registry.dart';
 import 'package:sedi_app/core/network/api_response.dart';
 import 'package:sedi_app/data/dto/lifestyle/programme_dto.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/gate3_user_message_bus.dart';
-import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_exercise_page.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_programme_detail_page.dart';
 import 'package:sedi_app/services/lifestyle/lifestyle_energy_service.dart';
 
@@ -101,41 +100,6 @@ void main() {
       expect(ProgrammeItem.fromJson({'key': 'a', 'days': 'x', 'log': 5}).days, isEmpty);
       expect(ProgrammeNutrition.fromJson(null).hasFoods, isFalse);
       expect(ProgrammeNutrition.fromJson({'status': 'ok', 'before': {'items': []}}).hasFoods, isFalse);
-    });
-  });
-
-  group('exercise page', () {
-    testWidgets('one start box, no daily / professional sections, a named tile per programme', (tester) async {
-      final sent = <String>[];
-      final sub = Gate3UserMessageBus.instance.stream.listen(sent.add);
-      addTearDown(sub.cancel);
-      await tester.pumpWidget(MaterialApp(home: LifestyleExercisePage(service: _Fake(cards: [_card('p1', 'تمرینات صبحگاهی'), _card('p2', 'تمرینات خانگی فیزیوتراپی')]))));
-      await tester.pumpAndSettle();
-      expect(find.text(_fa('exercise.start.title')), findsOneWidget);
-      expect(find.text(_fa('exercise.daily.title')), findsNothing);
-      expect(find.text(_fa('exercise.proBox.title')), findsNothing);
-      expect(find.text('تمرینات صبحگاهی'), findsOneWidget);
-      expect(find.text('تمرینات خانگی فیزیوتراپی'), findsOneWidget);
-      await tester.tap(find.text(_fa('exercise.proBox.talk')));
-      await tester.pump();
-      expect(sent.single, _fa('exercise.seed.pro'));
-    });
-
-    testWidgets('no programme yet: only the start box and one calm line', (tester) async {
-      await tester.pumpWidget(MaterialApp(home: LifestyleExercisePage(service: _Fake())));
-      await tester.pumpAndSettle();
-      expect(find.text(_fa('exercise.start.title')), findsOneWidget);
-      expect(find.text(_fa('exercise.list.empty')), findsOneWidget);
-    });
-
-    testWidgets('a tile opens the detail page', (tester) async {
-      final svc = _Fake(cards: [_card('p1', 'تمرینات صبحگاهی')]);
-      await tester.pumpWidget(MaterialApp(home: LifestyleExercisePage(service: svc)));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('تمرینات صبحگاهی'));
-      await tester.pumpAndSettle();
-      expect(find.text('پلانک'), findsOneWidget);
-      expect(find.text(_fa('programme.days.title')), findsOneWidget);
     });
   });
 

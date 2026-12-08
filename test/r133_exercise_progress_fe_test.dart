@@ -8,7 +8,6 @@ import 'package:sedi_app/core/network/api_response.dart';
 import 'package:sedi_app/data/dto/lifestyle/energy_account_dto.dart';
 import 'package:sedi_app/data/dto/lifestyle/programme_dto.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/gate3_user_message_bus.dart';
-import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_exercise_page.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_progress_page.dart';
 import 'package:sedi_app/services/lifestyle/lifestyle_energy_service.dart';
 
