@@ -749,6 +749,7 @@ class SediCopy {
     'fitness.tile.nutrition': {'fa': 'برنامهٔ غذایی', 'ar': 'برنامج غذائي', 'en': 'Nutrition'},
     'fitness.tile.exercise': {'fa': 'تمرین', 'ar': 'تمرين', 'en': 'Training'},
     'programme.how.title': {'fa': 'نحوهٔ اجرا', 'ar': 'طريقة التنفيذ', 'en': 'How to do it'},
+    'programme.alt.title': {'fa': 'جانشین‌ها', 'ar': 'البدائل', 'en': 'Substitutes'},
     // R-149: programme cards (name, how to run it, talk, feedback, own chart, export).
     'exercise.start.title': {'fa': 'تمریناتت را شروع کن', 'ar': 'ابدأ تمارينك', 'en': 'Start your exercises'},
     'exercise.start.hint': {'fa': 'با صدی گفتگو کن تا برنامه‌ای که می‌خواهی را با هم بچینید.', 'ar': 'تحدّث مع صدي لنرتّب معًا البرنامج الذي تريده.', 'en': 'Talk to Sedi and put together the programme you want, step by step.'},
