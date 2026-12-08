@@ -55,6 +55,7 @@ class ProgrammeItem {
   final String slot;
   final List<int> days; // ISO weekdays, 1 = Monday ... 7 = Sunday
   final List<ProgrammeLogEntry> log; // the last 7 planned days (R-159)
+  final String how; // R-162: how to do the move / how to eat the meal (Sedi's own text)
 
   const ProgrammeItem(
       {required this.key,
@@ -64,7 +65,8 @@ class ProgrammeItem {
       this.kcal = 0,
       this.slot = '',
       this.days = const [],
-      this.log = const []});
+      this.log = const [],
+      this.how = ''});
 
   /// The state of this item on a day (default: today, the phone's calendar day): done | skipped | open.
   String stateOn([DateTime? now]) {
@@ -86,6 +88,7 @@ class ProgrammeItem {
         slot: _str(j['slot']),
         days: _ints(j['days']),
         log: _list(j['log']).map(ProgrammeLogEntry.fromJson).toList(),
+        how: _str(j['how']),
       );
 }
 
@@ -100,6 +103,7 @@ class ProgrammeCard {
   final ProgrammeAdherence week;
   final ProgrammeAdherence month;
   final String lastRating;
+  final String group; // R-162: programmes of ONE merged plan share a group id
 
   const ProgrammeCard({
     required this.id,
@@ -111,6 +115,7 @@ class ProgrammeCard {
     this.week = const ProgrammeAdherence(),
     this.month = const ProgrammeAdherence(),
     this.lastRating = '',
+    this.group = '',
   });
 
   bool get active => status == 'active';
@@ -128,6 +133,7 @@ class ProgrammeCard {
         week: ProgrammeAdherence.fromJson(j['week']),
         month: ProgrammeAdherence.fromJson(j['month']),
         lastRating: _str(_map(j['last_feedback'])['rating']),
+        group: _str(j['group']),
       );
 }
 

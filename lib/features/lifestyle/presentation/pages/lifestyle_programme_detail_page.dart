@@ -30,6 +30,7 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
   static const _reasons = ['no_time', 'tired', 'pain', 'too_hard', 'other'];
   late final LifestyleEnergyService _service = widget.service ?? LifestyleEnergyService();
   ProgrammeCard? _card;
+  List<ProgrammeCard> _siblings = const []; // R-162: the other programmes of the same merged plan (e.g. the meals next to the training)
   ProgrammeNutrition? _nutrition;
   bool _loading = true;
   bool _busy = false;
@@ -47,7 +48,7 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
 
   Future<void> _load() async {
     final results = await Future.wait([
-      _service.fetchProgrammes(domain: 'exercise'),
+      _service.fetchProgrammes(),
       _service.fetchProgrammeNutrition(widget.programmeId),
     ]);
     if (!mounted) return;
@@ -57,8 +58,13 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
     for (final p in list?.programmes ?? const <ProgrammeCard>[]) {
       if (p.id == widget.programmeId) found = p;
     }
+    final group = found?.group ?? '';
+    final siblings = group.isEmpty
+        ? const <ProgrammeCard>[]
+        : [for (final p in list?.programmes ?? const <ProgrammeCard>[]) if (p.group == group && p.id != widget.programmeId) p];
     setState(() {
       _card = found ?? _card;
+      if (found != null) _siblings = siblings;
       _nutrition = nutrition ?? _nutrition;
       _loading = false;
     });
@@ -73,17 +79,17 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-  Future<void> _done(ProgrammeItem item) async {
+  Future<void> _done(String pid, ProgrammeItem item) async {
     if (_busy) return;
     setState(() => _busy = true);
-    final r = await _service.markProgrammeDone(widget.programmeId, item.key);
+    final r = await _service.markProgrammeDone(pid, item.key);
     if (!mounted) return;
     setState(() => _busy = false);
     _snack(r.ok ? _t('programme.done.saved') : _t('programme.done.failed'));
     if (r.ok) await _load();
   }
 
-  Future<void> _notDone(ProgrammeItem item) async {
+  Future<void> _notDone(String pid, ProgrammeItem item) async {
     final reason = await showModalBottomSheet<String>(
       context: context,
       isScrollControlled: true, // R-159 Codex P2: a short (landscape) screen scrolls the five reasons instead of hiding the lower ones
@@ -112,7 +118,7 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
     );
     if (reason == null || !mounted || _busy) return;
     setState(() => _busy = true);
-    final r = await _service.skipProgramme(widget.programmeId, item.key, reason);
+    final r = await _service.skipProgramme(pid, item.key, reason);
     if (!mounted) return;
     setState(() => _busy = false);
     _snack(r.ok ? _t('programme.done.saved') : _t('programme.done.failed'));
@@ -149,7 +155,15 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
           _header(p),
           const SizedBox(height: 10),
           for (final it in p.items) Padding(padding: const EdgeInsets.only(bottom: 10), child: _itemBox(p, it)),
-          if (_nutrition != null) _nutritionBox(p, _nutrition!),
+          if (_nutrition != null && p.domain != 'nutrition') _nutritionBox(p, _nutrition!),
+          // R-162: a merged plan shows its other part (meals beside the training) in the same page, with the same done / not-done ticks.
+          for (final s in _siblings) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 6, 6, 8),
+              child: Text(s.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: SediGlass.inkDeep)),
+            ),
+            for (final it in s.items) Padding(padding: const EdgeInsets.only(bottom: 10), child: _itemBox(s, it)),
+          ],
           const SizedBox(height: 10),
           _footer(p),
         ],
@@ -243,6 +257,12 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
         children: [
           Text(it.name.isEmpty ? p.title : it.name, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: SediGlass.inkDeep)),
           if (detail.isNotEmpty) Text(detail, style: const TextStyle(fontSize: 11.5, color: SediSoft.muted)),
+          if (it.how.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(_t('programme.how.title'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: SediGlass.ink)),
+            const SizedBox(height: 2),
+            Text(it.how, textAlign: TextAlign.justify, style: const TextStyle(fontSize: 12, height: 1.8, color: SediGlass.ink)),
+          ],
           if (it.days.isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(_t('programme.days.title'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: SediGlass.ink)),
@@ -261,9 +281,9 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
             if (today == 'open')
               Row(
                 children: [
-                  Expanded(child: SediCapsuleButton(label: _t('programme.done'), height: 36, primary: true, onTap: _busy ? null : () => _done(it))),
+                  Expanded(child: SediCapsuleButton(label: _t('programme.done'), height: 36, primary: true, onTap: _busy ? null : () => _done(p.id, it))),
                   const SizedBox(width: 8),
-                  Expanded(child: SediCapsuleButton(label: _t('programme.notdone'), height: 36, onTap: _busy ? null : () => _notDone(it))),
+                  Expanded(child: SediCapsuleButton(label: _t('programme.notdone'), height: 36, onTap: _busy ? null : () => _notDone(p.id, it))),
                 ],
               )
             else

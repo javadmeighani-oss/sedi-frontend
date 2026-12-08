@@ -731,10 +731,24 @@ class SediCopy {
     'profile.tile.privacy.sub': {'fa': 'کنترل حافظهٔ صدی', 'ar': 'التحكم بذاكرة صدي', 'en': 'Control Sedi\'s memory'},
     // R-161: the Fitness box (nutrition programmes + exercise training live inside it).
     'fitness.title': {'fa': 'تناسب اندام', 'ar': 'اللياقة البدنية', 'en': 'Fitness'},
-    'fitness.nutrition.title': {'fa': 'برنامهٔ تغذیه', 'ar': 'برنامج التغذية', 'en': 'Nutrition programmes'},
-    'fitness.nutrition.hint': {'fa': 'با صدی برنامهٔ غذایی خودت را بساز و پیشرفتش را دنبال کن.', 'ar': 'أنشئ مع صدي برنامجك الغذائي وتابع تقدمه.', 'en': 'Build your meal programme with Sedi and follow its progress.'},
-    'fitness.exercise.title': {'fa': 'تمرینات ورزشی', 'ar': 'التمارين الرياضية', 'en': 'Exercise training'},
-    'fitness.exercise.hint': {'fa': 'تمریناتت را با صدی بچین و انجام‌شدن یا نشدنشان را ثبت کن.', 'ar': 'رتب تمارينك مع صدي وسجل ما أنجزته وما لم تنجزه.', 'en': 'Plan your training with Sedi and record what you did and what you did not.'},
+    // R-162: the Fitness page = ONE «talk to Sedi» box + the programmes built with her.
+    'fitness.talk.title': {'fa': 'صحبت با صدی', 'ar': 'تحدّث مع صدي', 'en': 'Talk to Sedi'},
+    'fitness.talk.hint': {
+      'fa': 'می‌توانی برنامهٔ غذایی مستقل، تمرینات ورزشی روزانهٔ سبک یا حرفه‌ای، و حتی هر دو را در یک برنامه داشته باشی؛ پیگیری و اجرای برنامه را صدی برایت انجام می‌دهد.',
+      'ar': 'يمكنك الحصول على برنامج غذائي مستقل، أو تمارين رياضية يومية خفيفة أو احترافية، وحتى دمجهما معًا في برنامج واحد؛ ويتولى صدي المتابعة وتنفيذ البرنامج عنك.',
+      'en': 'You can have an independent nutrition programme, light or professional daily exercise, or both merged into one programme; Sedi follows it up and runs the execution for you.',
+    },
+    'fitness.seed': {
+      'fa': 'می‌خواهم یک برنامهٔ تناسب اندام برایم آماده کنی.',
+      'ar': 'أريد برنامجًا للياقة البدنية تجهّزه لي.',
+      'en': 'I want you to prepare a fitness programme for me.',
+    },
+    'fitness.list.title': {'fa': 'برنامه‌های من', 'ar': 'برامجي', 'en': 'My programmes'},
+    'fitness.list.empty': {'fa': 'هنوز برنامه‌ای نساخته‌ای؛ با دکمهٔ بالا شروع کن.', 'ar': 'لم تُنشئ برنامجًا بعد؛ ابدأ بالزر أعلاه.', 'en': 'You have no programme yet; start with the button above.'},
+    'fitness.tile.merged': {'fa': 'تمرین و تغذیه', 'ar': 'تمارين وتغذية', 'en': 'Training and nutrition'},
+    'fitness.tile.nutrition': {'fa': 'برنامهٔ غذایی', 'ar': 'برنامج غذائي', 'en': 'Nutrition'},
+    'fitness.tile.exercise': {'fa': 'تمرین', 'ar': 'تمرين', 'en': 'Training'},
+    'programme.how.title': {'fa': 'نحوهٔ اجرا', 'ar': 'طريقة التنفيذ', 'en': 'How to do it'},
     // R-149: programme cards (name, how to run it, talk, feedback, own chart, export).
     'exercise.start.title': {'fa': 'تمریناتت را شروع کن', 'ar': 'ابدأ تمارينك', 'en': 'Start your exercises'},
     'exercise.start.hint': {'fa': 'با صدی گفتگو کن تا برنامه‌ای که می‌خواهی را با هم بچینید.', 'ar': 'تحدّث مع صدي لنرتّب معًا البرنامج الذي تريده.', 'en': 'Talk to Sedi and put together the programme you want, step by step.'},
