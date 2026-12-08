@@ -28,10 +28,10 @@ void main() {
     expect(view.contains('initialDraft'), isFalse);
 
     final n = _read(
-      'lib/features/lifestyle/presentation/pages/lifestyle_nutrition_page.dart',
+      'lib/features/lifestyle/presentation/pages/lifestyle_fitness_page.dart',
     );
     final e = _read(
-      'lib/features/lifestyle/presentation/pages/lifestyle_exercise_page.dart',
+      'lib/features/lifestyle/presentation/pages/lifestyle_fitness_page.dart',
     );
     expect(n.contains('LifestyleEnergyService'), isTrue); // FE-L1: nutrition is the energy account (R-133 am.10)
     expect(e.contains('LifestyleEnergyService'), isTrue); // FE-L2

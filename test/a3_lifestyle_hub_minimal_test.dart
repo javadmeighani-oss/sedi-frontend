@@ -104,10 +104,10 @@ void main() {
 
   test('15/16 nutrition + exercise weekly plan projection (no fake content)', () {
     final n = File(
-      'lib/features/lifestyle/presentation/pages/lifestyle_nutrition_page.dart',
+      'lib/features/lifestyle/presentation/pages/lifestyle_fitness_page.dart',
     ).readAsStringSync();
     final e = File(
-      'lib/features/lifestyle/presentation/pages/lifestyle_exercise_page.dart',
+      'lib/features/lifestyle/presentation/pages/lifestyle_fitness_page.dart',
     ).readAsStringSync();
     final view = File(
       'lib/features/lifestyle/presentation/widgets/lifestyle_weekly_plan_view.dart',

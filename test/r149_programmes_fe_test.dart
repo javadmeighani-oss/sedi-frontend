@@ -8,8 +8,6 @@ import 'package:sedi_app/data/dto/lifestyle/energy_account_dto.dart';
 import 'package:sedi_app/data/dto/lifestyle/programme_dto.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/gate3_user_message_bus.dart';
 import 'package:sedi_app/core/theme/sedi_soft.dart';
-import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_exercise_page.dart';
-import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_nutrition_page.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_programme_progress_page.dart';
 import 'package:sedi_app/services/lifestyle/lifestyle_energy_service.dart';
 
@@ -147,67 +145,6 @@ void main() {
       expect(v.points.length, 2);
       expect(v.percent, 50);
       expect(v.week.percent, 71);
-    });
-  });
-
-  group('nutrition page (R-149)', () {
-    testWidgets(
-        'only the «prepare your programme» box: no account card, no food suggestion card',
-        (tester) async {
-      final svc = _Fake();
-      await tester
-          .pumpWidget(MaterialApp(home: LifestyleNutritionPage(service: svc)));
-      await tester.pumpAndSettle();
-      expect(find.text(_fa('nutrition.programs.title')), findsOneWidget);
-      expect(find.text(_fa('nutrition.account.title')), findsNothing);
-      expect(find.text(_fa('nutrition.suggest.title')), findsNothing);
-      expect(find.text(_fa('exercise.progress')), findsNothing);
-      expect(svc.calls, ['list:nutrition']);
-    });
-
-    testWidgets('the talk button seeds the chat with the interview request',
-        (tester) async {
-      final sent = <String>[];
-      final sub = Gate3UserMessageBus.instance.stream.listen(sent.add);
-      await tester.pumpWidget(
-          MaterialApp(home: LifestyleNutritionPage(service: _Fake())));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text(_fa('nutrition.programs.talk')));
-      await tester.pumpAndSettle();
-      expect(sent.single, _fa('nutrition.seed.program'));
-      sub.cancel();
-    });
-
-    testWidgets(
-        'a prepared programme shows in its own card: name, how to run it, feedback, talk, own chart',
-        (tester) async {
-      final svc = _Fake(cards: [_card('nutrition', title: 'کاهش وزن ملایم')]);
-      final sent = <String>[];
-      final sub = Gate3UserMessageBus.instance.stream.listen(sent.add);
-      await tester
-          .pumpWidget(MaterialApp(home: LifestyleNutritionPage(service: svc)));
-      await tester.pumpAndSettle();
-      expect(find.text('کاهش وزن ملایم'), findsOneWidget);
-      expect(find.text(_fa('programme.items.title')), findsOneWidget);
-      expect(find.text('نان، پنیر'), findsOneWidget);
-      for (final r in ['easy', 'ok', 'hard', 'unsuitable', 'pain']) {
-        expect(find.text(_fa('programme.rating.$r')), findsOneWidget);
-      }
-      expect(find.text(_fa('programme.chart')), findsOneWidget);
-      await tester.ensureVisible(find.text(_fa('programme.rating.hard')));
-      await tester.tap(find.text(_fa('programme.rating.hard')));
-      await tester.pumpAndSettle();
-      expect(svc.calls, contains('feedback:p1:hard'));
-      await tester.ensureVisible(find.text(_fa('programme.done')));
-      await tester.tap(find.text(_fa('programme.done')));
-      await tester.pumpAndSettle();
-      expect(svc.calls, contains('done:p1:i1'));
-      await tester.ensureVisible(find.text(_fa('programme.talk')));
-      await tester.tap(find.text(_fa('programme.talk')));
-      await tester.pumpAndSettle();
-      expect(sent.single,
-          _fa('programme.seed').replaceAll('{title}', 'کاهش وزن ملایم'));
-      sub.cancel();
     });
   });
 

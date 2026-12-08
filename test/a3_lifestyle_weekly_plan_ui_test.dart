@@ -82,10 +82,10 @@ void main() {
       expect(svc.contains('LifestyleWeeklyPlanDto'), isTrue);
 
       final n = File(
-        'lib/features/lifestyle/presentation/pages/lifestyle_nutrition_page.dart',
+        'lib/features/lifestyle/presentation/pages/lifestyle_fitness_page.dart',
       ).readAsStringSync();
       final e = File(
-        'lib/features/lifestyle/presentation/pages/lifestyle_exercise_page.dart',
+        'lib/features/lifestyle/presentation/pages/lifestyle_fitness_page.dart',
       ).readAsStringSync();
       expect(n.contains('LifestyleEnergyService'), isTrue); // FE-L1: nutrition is the energy account (R-133 am.10)
       expect(e.contains('LifestyleEnergyService'), isTrue); // FE-L2
