@@ -17,6 +17,7 @@ import '../../../data/dto/chat/chat_send_response.dart';
 import '../../../data/dto/history_response.dart';
 import '../../../data/dto/lifestyle_summary_response.dart';
 import '../../../data/models/chat_link.dart';
+import 'bubble_break.dart';
 import '../../../data/models/chat_message.dart';
 import '../../../data/models/user_profile.dart';
 import '../../../data/repositories/lifestyle_repository.dart';
@@ -58,15 +59,18 @@ List<ChatMessage> currentDayMessagesFromHistory(HistoryResponse history) {
     }
     final sedi = turn.sediResponse;
     if (sedi != null && sedi.trim().isNotEmpty) {
-      out.add(
-        ChatMessage(
-          localId: 'history-${turn.id}-sedi',
-          text: sedi,
-          role: ChatRole.assistant,
-          status: ChatMessageStatus.sent,
-          createdAt: created,
-        ),
-      );
+      final bubbles = BubbleBreak.parts(sedi); // R-166: the stored reply keeps its bubble breaks
+      for (var n = 0; n < bubbles.length; n++) {
+        out.add(
+          ChatMessage(
+            localId: n == 0 ? 'history-${turn.id}-sedi' : 'history-${turn.id}-sedi-$n',
+            text: bubbles[n],
+            role: ChatRole.assistant,
+            status: ChatMessageStatus.sent,
+            createdAt: created,
+          ),
+        );
+      }
     }
   }
   return out;
@@ -538,11 +542,20 @@ class ChatController extends ChangeNotifier {
   // Sedi Message (Display Only)
   // ===============================
 
-  void _addSediMessage(String text, {Duration? maxReveal, List<ChatLink> links = const <ChatLink>[]}) {
+  void _addSediMessage(String text, {Duration? maxReveal, List<ChatLink> links = const <ChatLink>[], List<String> followParts = const <String>[], List<ChatLink> followLinks = const <ChatLink>[]}) {
+    // R-166 (D-763 item 9): a reply with a bubble break is several bubbles - the first is spoken now, each next one follows when the one before is done.
+    final bubbles = BubbleBreak.parts(text);
+    if (bubbles.length > 1) {
+      _addSediMessage(bubbles.first, maxReveal: maxReveal, followParts: bubbles.sublist(1), followLinks: links);
+      return;
+    }
+    text = bubbles.first;
     // A new Sedi message supersedes older one-tap answers; the opener sets its own right AFTER this call (R-073).
     quickReplies = const <String>[];
     isThinking = false;
     _finishRevealNow();
+    _followParts = followParts;
+    _followLinks = followLinks;
     // R-120 am.4 (Javad 2026-11-28): a doctor introduction is revealed in its OWN bubbles from the first moment - the opening line word by
     // word, then each doctor's card whole (his «•» line is one chunk and his link arrives with it), then the closing text in its bubble.
     final doctors = links.where((l) => l.inBubble && !l.isArticle).toList(); // R-157: search-result cards appear once the text is spoken
@@ -552,6 +565,7 @@ class ChatController extends ChangeNotifier {
       isSpeaking = false;
       messages.add(ChatMessage(text: text, role: ChatRole.assistant, links: links));
       notifyListeners();
+      _continueBubbles();
       return;
     }
 
@@ -623,7 +637,27 @@ class ChatController extends ChangeNotifier {
         _revealPacer = null;
         isSpeaking = false;
         notifyListeners();
+        _continueBubbles();
       }
+    });
+  }
+
+  List<String> _followParts = const <String>[];
+  List<ChatLink> _followLinks = const <ChatLink>[];
+  int _bubbleEpoch = 0;
+
+  /// R-166: after a bubble is spoken, the next bubble of the same reply follows (a short pause; the user typing something new cancels the rest).
+  void _continueBubbles() {
+    if (_followParts.isEmpty) return;
+    final next = _followParts.first;
+    final rest = _followParts.sublist(1);
+    final carried = _followLinks;
+    final epoch = _bubbleEpoch;
+    _followParts = const <String>[];
+    _followLinks = const <ChatLink>[];
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      if (epoch != _bubbleEpoch) return;
+      _addSediMessage(next, links: rest.isEmpty ? carried : const <ChatLink>[], followParts: rest, followLinks: carried);
     });
   }
 
@@ -644,6 +678,7 @@ class ChatController extends ChangeNotifier {
 
   /// A reveal in progress shows its whole text at once (the user sent something new, or the screen closes).
   void _finishRevealNow() {
+    _bubbleEpoch++;
     final id = _revealId;
     if (id == null) return;
     _revealPacer?.cancel();
