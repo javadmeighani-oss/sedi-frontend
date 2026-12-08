@@ -246,6 +246,13 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
     );
   }
 
+  /// R-163: «۱.۵ پرس تخم مرغ و پنیر · ≈ ۲۱۰ کالری» - the portion, the food and its energy.
+  String _substituteLine(MealSubstitute alt) {
+    final qty = alt.qty == alt.qty.roundToDouble() ? alt.qty.toInt().toString() : alt.qty.toStringAsFixed(1);
+    final kcal = alt.kcal > 0 ? ' · ${_t('programme.kcal').replaceAll('{n}', _d('${alt.kcal}'))}' : '';
+    return '• ${_d(qty)} ${alt.unitLabel} ${alt.name}$kcal';
+  }
+
   Widget _itemBox(ProgrammeCard p, ProgrammeItem it) {
     final detail = <String>[
       if (it.time.isNotEmpty) _d(it.time),
@@ -264,6 +271,13 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
             Text(_t('programme.how.title'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: SediGlass.ink)),
             const SizedBox(height: 2),
             Text(it.how, textAlign: TextAlign.justify, style: const TextStyle(fontSize: 12, height: 1.8, color: SediGlass.ink)),
+          ],
+          if (it.alternatives.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            Text(_t('programme.alt.title'), style: const TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: SediGlass.ink)),
+            const SizedBox(height: 2),
+            for (final alt in it.alternatives)
+              Text(_substituteLine(alt), textAlign: TextAlign.justify, style: const TextStyle(fontSize: 12, height: 1.8, color: SediGlass.ink)),
           ],
           if (it.days.isNotEmpty) ...[
             const SizedBox(height: 8),

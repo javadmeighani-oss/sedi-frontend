@@ -55,6 +55,7 @@ class ProgrammeItem {
   final String slot;
   final List<int> days; // ISO weekdays, 1 = Monday ... 7 = Sunday
   final List<ProgrammeLogEntry> log; // the last 7 planned days (R-159)
+  final List<MealSubstitute> alternatives; // R-163: the substitutes of a meal (same energy, other foods)
   final String how; // R-162: how to do the move / how to eat the meal (Sedi's own text)
 
   const ProgrammeItem(
@@ -66,6 +67,7 @@ class ProgrammeItem {
       this.slot = '',
       this.days = const [],
       this.log = const [],
+      this.alternatives = const [],
       this.how = ''});
 
   /// The state of this item on a day (default: today, the phone's calendar day): done | skipped | open.
@@ -89,6 +91,24 @@ class ProgrammeItem {
         days: _ints(j['days']),
         log: _list(j['log']).map(ProgrammeLogEntry.fromJson).toList(),
         how: _str(j['how']),
+        alternatives: _list(j['alternatives']).map(MealSubstitute.fromJson).toList(),
+      );
+}
+
+/// R-163: one substitute of a meal: a real food with its portion and energy.
+class MealSubstitute {
+  final String name;
+  final double qty;
+  final String unitLabel;
+  final int kcal;
+
+  const MealSubstitute({this.name = '', this.qty = 1, this.unitLabel = '', this.kcal = 0});
+
+  factory MealSubstitute.fromJson(Map<String, dynamic> j) => MealSubstitute(
+        name: _str(j['name']),
+        qty: (j['qty'] is num) ? (j['qty'] as num).toDouble() : 1,
+        unitLabel: _str(j['unit_label']),
+        kcal: _int(j['kcal']) ?? 0,
       );
 }
 
