@@ -8,6 +8,7 @@ class BubbleBreak {
 
   /// The bubbles of one reply (trimmed, never empty); the whole text when there is no separator.
   static List<String> parts(String text) {
+    if (!text.contains(marker)) return <String>[text]; // no separator: the text is untouched (not even trimmed)
     final pieces = text.split(_line).map((p) => p.trim().replaceAll(marker, '').trim()).where((p) => p.isNotEmpty).toList();
     return pieces.isEmpty ? <String>[text.replaceAll(marker, '')] : pieces;
   }

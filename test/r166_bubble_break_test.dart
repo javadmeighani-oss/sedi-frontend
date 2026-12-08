@@ -9,6 +9,7 @@ const _offer = 'برای بعد از ورزش یک صبحانهٔ دلپذیر �
 const _reply = '$_saved\n\n⁣\n\n$_offer';
 
 void main() {
+  _untouched();
   test('the separator splits one reply into bubbles; no separator keeps the whole text', () {
     expect(BubbleBreak.parts(_reply), [_saved, _offer]);
     expect(BubbleBreak.parts('سلام\n\nخوبی؟'), ['سلام\n\nخوبی؟']);
@@ -32,5 +33,12 @@ void main() {
     expect(texts.last, _offer);
     expect(texts.any((t) => t.contains('⁣')), isFalse);
     controller.dispose();
+  });
+}
+
+void _untouched() {
+  test('a text without the separator is returned exactly as it is (no trimming)', () {
+    expect(BubbleBreak.parts('Sedi original\n'), ['Sedi original\n']);
+    expect(BubbleBreak.parts('  سلام  '), ['  سلام  ']);
   });
 }
