@@ -83,7 +83,8 @@ class ChatLink {
 
   /// R-157 (Javad 2026-12-06): a web-search result (`article`) is drawn like a doctor - its OWN bubble with number, title, site + date, a short
   /// finding and the blue link under it.
-  bool get isArticle => kind == 'article';
+  /// R-158 am.2: an exercise VIDEO / PICTURE (`video`, `image`) is the same kind of result card as a search result.
+  bool get isArticle => kind == 'article' || kind == 'video' || kind == 'image';
 
   /// A doctor (or a search result, R-157) shown INSIDE the bubble with the link under it.
   bool get inBubble => (kind == 'provider' || isArticle) && title.isNotEmpty;
