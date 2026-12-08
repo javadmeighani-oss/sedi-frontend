@@ -34,7 +34,7 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
   ProgrammeNutrition? _nutrition;
   bool _loading = true;
   bool _busy = false;
-  String? _rating;
+  final Map<String, String> _rated = {}; // programme id -> the rating chosen on this page
 
   String get _lang => SediLocaleController.instance.languageCode;
   String _t(String key) => SediCopy.t(key, _lang);
@@ -125,13 +125,13 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
     if (r.ok) await _load();
   }
 
-  Future<void> _feedback(String rating) async {
+  Future<void> _feedback(String pid, String rating) async {
     if (_busy) return;
     setState(() {
       _busy = true;
-      _rating = rating;
+      _rated[pid] = rating;
     });
-    final r = await _service.sendProgrammeFeedback(widget.programmeId, rating);
+    final r = await _service.sendProgrammeFeedback(pid, rating);
     if (!mounted) return;
     setState(() => _busy = false);
     _snack(r.ok ? _t('programme.done.saved') : _t('programme.done.failed'));
@@ -163,6 +163,8 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
               child: Text(s.title, style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: SediGlass.inkDeep)),
             ),
             for (final it in s.items) Padding(padding: const EdgeInsets.only(bottom: 10), child: _itemBox(s, it)),
+            _footer(s, full: false), // Codex P2: the folded programme keeps its own chart and feedback
+            const SizedBox(height: 10),
           ],
           const SizedBox(height: 10),
           _footer(p),
@@ -361,7 +363,7 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
     );
   }
 
-  Widget _footer(ProgrammeCard p) {
+  Widget _footer(ProgrammeCard p, {bool full = true}) {
     return SediSoftCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -371,15 +373,17 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
           Wrap(
             spacing: 8,
             runSpacing: 8,
-            children: [for (final r in _ratings) _chip(_t('programme.rating.$r'), selected: (_rating ?? p.lastRating) == r, onTap: () => _feedback(r))],
+            children: [for (final r in _ratings) _chip(_t('programme.rating.$r'), selected: (_rated[p.id] ?? p.lastRating) == r, onTap: () => _feedback(p.id, r))],
           ),
           const SizedBox(height: 12),
-          SediCapsuleButton(
-            label: _t('programme.talk'),
-            height: 38,
-            onTap: () => _toChat(_t('programme.seed').replaceAll('{title}', p.title)),
-          ),
-          const SizedBox(height: 8),
+          if (full) ...[
+            SediCapsuleButton(
+              label: _t('programme.talk'),
+              height: 38,
+              onTap: () => _toChat(_t('programme.seed').replaceAll('{title}', p.title)),
+            ),
+            const SizedBox(height: 8),
+          ],
           SediCapsuleButton(
             label: _t('programme.chart'),
             primary: true,
@@ -390,7 +394,10 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
           ),
           const SizedBox(height: 8),
           // The export sits in this box (R-159); the file itself is the R-110 status report (server side, a later step) - honest for now.
-          SediCapsuleButton(label: _t('programme.export'), height: 38, onTap: () => _snack(_t('programme.export.soon'))),
+          if (full) ...[
+            const SizedBox(height: 8),
+            SediCapsuleButton(label: _t('programme.export'), height: 38, onTap: () => _snack(_t('programme.export.soon'))),
+          ],
         ],
       ),
     );

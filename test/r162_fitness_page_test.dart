@@ -48,6 +48,12 @@ class _Fake extends LifestyleEnergyService {
       ApiResponse<ProgrammeNutrition>(ok: true, data: ProgrammeNutrition.fromJson({'status': 'none'}));
 
   @override
+  Future<ApiResponse<Object>> sendProgrammeFeedback(String id, String rating) async {
+    calls.add('feedback:$id:$rating');
+    return ApiResponse<Object>(ok: true, data: true);
+  }
+
+  @override
   Future<ApiResponse<Object>> markProgrammeDone(String id, String item) async {
     calls.add('done:$id:$item');
     return ApiResponse<Object>(ok: true, data: true);
@@ -110,7 +116,7 @@ void main() {
     expect(find.text('صبحانه'), findsOneWidget);
     expect(find.text('کمر را صاف نگه دار.'), findsOneWidget);
     expect(find.text('آهسته بخور.'), findsOneWidget);
-    expect(find.text(_fa('programme.chart')), findsOneWidget);
+    expect(find.text(_fa('programme.chart')), findsNWidgets(2)); // one per programme of the plan
     // Two «done» buttons (training + meal); the second one belongs to the nutrition programme.
     final done = find.text(_fa('programme.done'));
     expect(done, findsNWidgets(2));
@@ -118,5 +124,27 @@ void main() {
     await tester.tap(done.last);
     await tester.pumpAndSettle();
     expect(svc.calls, contains('done:n1:m1'));
+  });
+
+  testWidgets('the folded nutrition programme keeps its own feedback and chart; the merged percent is done/planned, not an average', (tester) async {
+    Map<String, dynamic> withWeek(Map<String, dynamic> c, int planned, int done) => {...c, 'week': {'planned': planned, 'done': done, 'percent': (done * 100 / planned).round()}};
+    final svc = _Fake(cards: [
+      withWeek(_card('e1', 'exercise', 'برنامهٔ صبحگاهی', group: 'g1'), 1, 1),
+      withWeek(_card('n1', 'nutrition', 'تغذیهٔ همراه', group: 'g1', itemKey: 'm1', itemName: 'صبحانه'), 21, 0),
+    ]);
+    await tester.binding.setSurfaceSize(const Size(420, 4200));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(MaterialApp(home: LifestyleFitnessPage(service: svc)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining(SediCopy.t('programme.week', 'fa').replaceAll('{n}', '۵')), findsOneWidget); // 1 of 22 = 5%, not 50%
+    await tester.tap(find.text('برنامهٔ صبحگاهی'));
+    await tester.pumpAndSettle();
+    expect(find.text(_fa('programme.chart')), findsNWidgets(2));
+    final easy = find.text(_fa('programme.rating.easy'));
+    expect(easy, findsNWidgets(2));
+    await tester.ensureVisible(easy.first); // the folded programme's controls come before the lead's
+    await tester.tap(easy.first);
+    await tester.pumpAndSettle();
+    expect(svc.calls, contains('feedback:n1:easy'));
   });
 }

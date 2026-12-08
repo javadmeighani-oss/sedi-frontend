@@ -131,8 +131,10 @@ class _LifestyleFitnessPageState extends State<LifestyleFitnessPage> {
   Widget _tile(List<ProgrammeCard> plan) {
     final lead = plan.first;
     final merged = plan.length > 1;
-    final pcts = [for (final p in plan) if (p.week.percent != null) p.week.percent!];
-    final pct = pcts.isEmpty ? null : (pcts.reduce((a, b) => a + b) / pcts.length).round();
+    // Codex P2: the combined week percent is done / planned over the whole plan, never an average of the parts' rounded percents.
+    final planned = plan.fold<int>(0, (a, p) => a + p.week.planned);
+    final doneSum = plan.fold<int>(0, (a, p) => a + p.week.done);
+    final int? pct = planned == 0 ? null : (doneSum * 100 / planned).round();
     final sub = <String>[
       if (merged) _t('fitness.tile.merged') else _t(lead.domain == 'nutrition' ? 'fitness.tile.nutrition' : 'fitness.tile.exercise'),
       if (pct != null) _t('programme.week').replaceAll('{n}', _d('$pct')),
