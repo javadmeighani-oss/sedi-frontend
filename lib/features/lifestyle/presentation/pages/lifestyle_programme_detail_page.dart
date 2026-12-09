@@ -9,6 +9,7 @@ import '../../../../data/dto/lifestyle/programme_dto.dart';
 import '../../../../services/lifestyle/lifestyle_energy_service.dart';
 import '../../../gate3_interactive/presentation/gate3_user_message_bus.dart';
 import '../../../gate3_interactive/presentation/widgets/sedi_soft_page.dart';
+import '../widgets/programme_pdf_export.dart';
 import 'lifestyle_programme_progress_page.dart';
 
 /// R-159 / R-160: ONE exercise programme opened - every move with its weekdays, time, minutes and kcal, whether it was done or not (with the reason) on each
@@ -407,10 +408,10 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
             )),
           ),
           const SizedBox(height: 8),
-          // The export sits in this box (R-159); the file itself is the R-110 status report (server side, a later step) - honest for now.
+          // The export sits in this box (R-159); the file itself is the PDF the backend makes (R-148: GET /status-report/pdf?programme_id=) and the user shares.
           if (full) ...[
             const SizedBox(height: 8),
-            SediCapsuleButton(label: _t('programme.export'), height: 38, onTap: () => _snack(_t('programme.export.soon'))),
+            SediCapsuleButton(label: _t('programme.export'), height: 38, onTap: () => ProgrammePdfExport.run(context, p.id)),
           ],
         ],
       ),

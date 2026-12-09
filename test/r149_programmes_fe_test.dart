@@ -10,6 +10,7 @@ import 'package:sedi_app/features/gate3_interactive/presentation/gate3_user_mess
 import 'package:sedi_app/core/theme/sedi_soft.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_programme_progress_page.dart';
 import 'package:sedi_app/services/lifestyle/lifestyle_energy_service.dart';
+import 'package:sedi_app/services/lifestyle/report_pdf_service.dart';
 
 final _today = {
   'energy': {
@@ -170,9 +171,11 @@ void main() {
               .replaceAll('{done}', '۷')
               .replaceAll('{planned}', '۱۴')),
           findsOneWidget);
+      ReportPdfService.override = _NoNetworkPdf();
+      addTearDown(() => ReportPdfService.override = null);
       await tester.tap(find.text(_fa('programme.export')));
       await tester.pump();
-      expect(find.text(_fa('programme.export.soon')), findsOneWidget);
+      expect(find.text(_fa('programme.export.preparing')), findsOneWidget);
     });
   });
 
@@ -198,7 +201,7 @@ void main() {
       'programme.chart.title',
       'programme.chart.sessions',
       'programme.export',
-      'programme.export.soon',
+      'programme.export.preparing',
     ]) {
       final fa = SediCopy.t(k, 'fa'),
           ar = SediCopy.t(k, 'ar'),
@@ -227,4 +230,10 @@ void main() {
       }
     }
   });
+}
+
+/// R-148: the export button now asks the backend for the file; these page tests must not touch the network or the share sheet.
+class _NoNetworkPdf extends ReportPdfService {
+  @override
+  Future<ReportPdfOutcome> exportProgramme(String programmeId, {List<String> exclude = const <String>[]}) async => ReportPdfOutcome.shared;
 }

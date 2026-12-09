@@ -812,7 +812,9 @@ class SediCopy {
     'programme.chart.done': {'fa': 'انجام‌شده', 'ar': 'المُنجَز', 'en': 'Done'},
     'programme.chart.planned': {'fa': 'برنامه‌ریزی‌شده', 'ar': 'المخطَّط', 'en': 'Planned'},
     'programme.export': {'fa': 'خروجی PDF', 'ar': 'تصدير PDF', 'en': 'PDF export'},
-    'programme.export.soon': {'fa': 'خروجی PDF به‌زودی فعال می‌شود.', 'ar': 'سيتوفّر تصدير PDF قريبًا.', 'en': 'PDF export is coming soon.'},
+    'programme.export.preparing': {'fa': 'در حال آماده‌کردن فایل PDF هستم.', 'ar': 'أُجهّز ملف PDF الآن.', 'en': 'I am preparing the PDF file.'},
+    'programme.export.empty': {'fa': 'هنوز چیزی برای این فایل ثبت نشده است؛ بعد از چند روز دوباره امتحان کن.', 'ar': 'لم يُسجَّل بعد ما يكفي لهذا الملف؛ جرّب مرة أخرى بعد أيام.', 'en': 'Nothing is recorded for this file yet; try again after a few days.'},
+    'programme.export.failed': {'fa': 'الان نتوانستم فایل PDF را بسازم. چند لحظهٔ دیگر دوباره امتحان کن.', 'ar': 'لم أستطع إنشاء ملف PDF الآن. جرّب مرة أخرى بعد لحظات.', 'en': 'I could not make the PDF file just now. Try again in a moment.'},
     'exercise.progress': {'fa': 'پیشرفت و نمودار تغییرات', 'ar': 'التقدّم ومخطط التغيّر', 'en': 'Progress and change chart'},
     'exercise.error': {
       'fa': 'الان نتوانستم حرکت امروز را بخوانم. چند لحظهٔ دیگر دوباره باز کن.',

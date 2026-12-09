@@ -8,6 +8,7 @@ import '../../../../core/theme/sedi_soft.dart';
 import '../../../../data/dto/lifestyle/programme_dto.dart';
 import '../../../../services/lifestyle/lifestyle_energy_service.dart';
 import '../../../gate3_interactive/presentation/widgets/sedi_soft_page.dart';
+import '../widgets/programme_pdf_export.dart';
 
 /// R-148 / R-149: the chart OF ONE programme - done sessions against the planned ones, the weekly and monthly percent, and the
 /// PDF export INSIDE the chart card. The export file itself is the R-110 status report (server side, a later step), so the button
@@ -151,10 +152,7 @@ class _LifestyleProgrammeProgressPageState
           SediCapsuleButton(
             label: _t('programme.export'),
             height: 38,
-            onTap: () => ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-                SnackBar(
-                    content: Text(_t('programme.export.soon')),
-                    duration: const Duration(seconds: 2))),
+            onTap: () => ProgrammePdfExport.run(context, widget.programmeId),
           ),
         ],
       ),
