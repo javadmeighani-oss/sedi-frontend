@@ -1,4 +1,5 @@
 // R-148 / R-110 am.1: the PDF of a programme is made by the backend; the app downloads it and the USER shares it.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -67,7 +68,8 @@ void main() {
   testWidgets('the button says it is preparing, and an honest message when the file is empty or fails', (tester) async {
     SediLocaleController.instance.debugResetForTest(to: SediLocaleRegistry.fa);
     addTearDown(() => ReportPdfService.override = null);
-    ReportPdfService.override = _service(_FakeApi((p, q) => http.Response('{}', 409)), <String>[]);
+    final gate = Completer<ReportPdfOutcome>();
+    ReportPdfService.override = _Gated(gate);
     late BuildContext ctx;
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: Builder(builder: (c) {
       ctx = c;
@@ -76,8 +78,10 @@ void main() {
     final run = ProgrammePdfExport.run(ctx, 'p1');
     await tester.pump();
     expect(find.text(SediCopy.t('programme.export.preparing', 'fa')), findsOneWidget);
+    gate.complete(ReportPdfOutcome.empty); // the file answers later: the result replaces the preparing message
     await run;
     await tester.pump(const Duration(milliseconds: 300));
+    expect(find.text(SediCopy.t('programme.export.preparing', 'fa')), findsNothing);
     expect(find.text(SediCopy.t('programme.export.empty', 'fa')), findsOneWidget);
   });
 
@@ -88,4 +92,13 @@ void main() {
       }
     }
   });
+}
+
+/// The backend answers only when the test lets it - so the «preparing» message is really on screen first.
+class _Gated extends ReportPdfService {
+  _Gated(this.gate);
+  final Completer<ReportPdfOutcome> gate;
+
+  @override
+  Future<ReportPdfOutcome> exportProgramme(String programmeId, {List<String> exclude = const <String>[], Rect? shareOrigin}) => gate.future;
 }
