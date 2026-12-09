@@ -225,5 +225,5 @@ void main() {
 /// R-148: the export button now asks the backend for the file; these page tests must not touch the network or the share sheet.
 class _NoNetworkPdf extends ReportPdfService {
   @override
-  Future<ReportPdfOutcome> exportProgramme(String programmeId, {List<String> exclude = const <String>[]}) async => ReportPdfOutcome.shared;
+  Future<ReportPdfOutcome> exportProgramme(String programmeId, {List<String> exclude = const <String>[], Rect? shareOrigin}) async => ReportPdfOutcome.shared;
 }

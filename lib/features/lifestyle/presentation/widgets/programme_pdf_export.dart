@@ -12,9 +12,15 @@ class ProgrammePdfExport {
   static Future<void> run(BuildContext context, String programmeId) async {
     final lang = SediLocaleController.instance.languageCode;
     final messenger = ScaffoldMessenger.maybeOf(context);
-    void say(String key) => messenger?.showSnackBar(SnackBar(content: Text(SediCopy.t(key, lang)), duration: const Duration(seconds: 2)));
+    void say(String key) {
+      messenger?.removeCurrentSnackBar(); // the result replaces «preparing» at once
+      messenger?.showSnackBar(SnackBar(content: Text(SediCopy.t(key, lang)), duration: const Duration(seconds: 2)));
+    }
+
+    final box = context.findRenderObject();
+    final origin = box is RenderBox && box.hasSize ? box.localToGlobal(Offset.zero) & box.size : null; // iPad share popover anchor
     say('programme.export.preparing');
-    final outcome = await ReportPdfService.instance.exportProgramme(programmeId);
+    final outcome = await ReportPdfService.instance.exportProgramme(programmeId, shareOrigin: origin);
     if (outcome == ReportPdfOutcome.empty) say('programme.export.empty');
     if (outcome == ReportPdfOutcome.failed) say('programme.export.failed');
   }

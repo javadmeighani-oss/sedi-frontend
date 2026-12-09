@@ -36,7 +36,7 @@ class _FakeApi extends ApiClient {
 final Uint8List _pdf = Uint8List.fromList(<int>[...ascii.encode('%PDF-1.4\n'), 1, 2, 3, 4, 5]);
 
 ReportPdfService _service(_FakeApi api, List<String> delivered) =>
-    ReportPdfService(apiClient: api, deliver: (bytes, name) async => delivered.add('$name:${bytes.length}'));
+    ReportPdfService(apiClient: api, deliver: (bytes, name, origin) async => delivered.add('$name:${bytes.length}'));
 
 void main() {
   test('a 200 with a PDF body is delivered to the share step; the query carries programme_id and the removed lines', () async {
