@@ -35,6 +35,8 @@ dependencies:
     path: packages/sedi_tray
   record: ^5.2.1
   path_provider: ^2.1.2
+  # R-148 / R-110 am.1: the user shares the PDF the backend makes (system share sheet)
+  share_plus: ^10.0.0
   flutter_reactive_ble: 5.4.1
 
 dependency_overrides:

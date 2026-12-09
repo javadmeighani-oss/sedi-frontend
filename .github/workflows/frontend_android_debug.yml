@@ -280,6 +280,7 @@ jobs:
             test/r144_fe_a_test.dart \
             test/r149_programmes_fe_test.dart \
             test/r159_exercise_page_test.dart \
+            test/r167_report_pdf_test.dart \
             test/r162_fitness_page_test.dart \
             test/r163_substitutes_test.dart \
             test/r161_fitness_box_test.dart \

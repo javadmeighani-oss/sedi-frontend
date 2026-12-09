@@ -10,6 +10,7 @@ import 'package:sedi_app/data/dto/lifestyle/programme_dto.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/gate3_user_message_bus.dart';
 import 'package:sedi_app/features/lifestyle/presentation/pages/lifestyle_programme_detail_page.dart';
 import 'package:sedi_app/services/lifestyle/lifestyle_energy_service.dart';
+import 'package:sedi_app/services/lifestyle/report_pdf_service.dart';
 
 String _today() {
   final d = DateTime.now();
@@ -122,9 +123,11 @@ void main() {
       expect(find.textContaining(_fa('programme.log.missed')), findsOneWidget);
       expect(find.text(_fa('programme.export')), findsOneWidget);
       expect(find.text(_fa('programme.chart')), findsOneWidget);
+      ReportPdfService.override = _NoNetworkPdf();
+      addTearDown(() => ReportPdfService.override = null);
       await tester.tap(find.text(_fa('programme.export')));
       await tester.pump();
-      expect(find.text(_fa('programme.export.soon')), findsOneWidget);
+      expect(find.text(_fa('programme.export.preparing')), findsOneWidget);
     });
 
     testWidgets('done goes to the programme ledger', (tester) async {
@@ -217,4 +220,10 @@ void main() {
       expect(sets[0], sets[2], reason: k);
     }
   });
+}
+
+/// R-148: the export button now asks the backend for the file; these page tests must not touch the network or the share sheet.
+class _NoNetworkPdf extends ReportPdfService {
+  @override
+  Future<ReportPdfOutcome> exportProgramme(String programmeId, {List<String> exclude = const <String>[], Rect? shareOrigin}) async => ReportPdfOutcome.shared;
 }
