@@ -387,10 +387,10 @@ class ChatController extends ChangeNotifier {
           void apply(String delta) {
             if (streamBroken) return;
             if (!streamStarted) {
+              if (delta.contains(BubbleBreak.marker)) streamBroken = true;
               streamStarted = true;
               isThinking = false;
               isSpeaking = true;
-              if (delta.contains(BubbleBreak.marker)) streamBroken = true;
               messages.add(
                 ChatMessage.assistant(text: BubbleBreak.beforeBreak(delta), localId: streamLocalId),
               );
