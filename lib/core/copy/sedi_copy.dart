@@ -578,7 +578,6 @@ class SediCopy {
       'en': 'Pay (disabled for now)',
     },
     // FE-L1 nutrition page «حساب امروز» (design board Nutrition; R-133 am.10)
-    'nutrition.title': {'fa': 'تغذیه', 'ar': 'التغذية', 'en': 'Nutrition'},
     'nutrition.account.title': {'fa': 'حساب امروز', 'ar': 'حساب اليوم', 'en': 'Today\'s account'},
     'nutrition.goal': {
       'fa': 'هدف: {low} تا {high} کیلوکالری (تقریبی)',
@@ -701,9 +700,6 @@ class SediCopy {
     'exercise.daily.title': {'fa': 'تمرینات روزانه', 'ar': 'التمارين اليومية', 'en': 'Daily exercise'},
     'exercise.proBox.title': {'fa': 'تمرینات حرفه‌ای', 'ar': 'التمارين الاحترافية', 'en': 'Professional training'},
     'exercise.proBox.hint': {'fa': 'برنامهٔ خودت را بساز', 'ar': 'ابنِ برنامجك', 'en': 'Build your own programme'},
-    'nutrition.programs.title': {'fa': 'برنامهٔ غذایی مناسب خودت را آماده کن', 'ar': 'جهّز البرنامج الغذائي المناسب لك', 'en': 'Prepare the nutrition programme that suits you'},
-    'nutrition.programs.hint': {'fa': 'با صدی گفتگو کن تا همان برنامه‌ای که می‌خواهی آماده شود.', 'ar': 'تحدّث مع صدي ليُجهَّز البرنامج الذي تريده.', 'en': 'Talk to Sedi and she prepares the programme you have in mind.'},
-    'nutrition.programs.talk': {'fa': 'صحبت با صدی', 'ar': 'تحدّث مع صدي', 'en': 'Talk to Sedi'},
     'nutrition.seed.program': {
       'fa': 'می‌خواهم یک برنامهٔ غذایی برایم آماده کنی.',
       'ar': 'أريد برنامجًا غذائيًا تجهّزه لي.',
