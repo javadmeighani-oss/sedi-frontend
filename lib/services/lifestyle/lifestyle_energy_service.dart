@@ -96,6 +96,16 @@ class LifestyleEnergyService {
     return _api.get<ProgrammeNutrition>('/lifestyle/programmes/$id/nutrition', parser: (d) => ProgrammeNutrition.fromJson(d));
   }
 
+  /// `POST /lifestyle/programmes/{id}/rename` - R-168: give the programme a new name (id, steps and history stay).
+  Future<ApiResponse<Object>> renameProgramme(String id, String title) {
+    return _api.post<Object>('/lifestyle/programmes/$id/rename', body: {'title': title}, parser: (d) => d ?? true);
+  }
+
+  /// `DELETE /lifestyle/programmes/{id}` - R-168: delete the programme (soft: its history stays in Sedi's memory and she can bring it back).
+  Future<ApiResponse<Object>> deleteProgramme(String id) {
+    return _api.delete<Object>('/lifestyle/programmes/$id', parser: (d) => d ?? true);
+  }
+
   /// `POST /lifestyle/programmes/{id}/done` - the user did one step of the programme (same ledger as a free report).
   Future<ApiResponse<Object>> markProgrammeDone(String id, String item) {
     return _api.post<Object>('/lifestyle/programmes/$id/done', body: {'item': item, 'channel': 'schedule'}, parser: (d) => d ?? true);

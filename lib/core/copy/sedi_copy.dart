@@ -815,6 +815,101 @@ class SediCopy {
     'programme.export.preparing': {'fa': 'در حال آماده‌کردن فایل PDF هستم.', 'ar': 'أُجهّز ملف PDF الآن.', 'en': 'I am preparing the PDF file.'},
     'programme.export.empty': {'fa': 'هنوز چیزی برای این فایل ثبت نشده است؛ بعد از چند روز دوباره امتحان کن.', 'ar': 'لم يُسجَّل بعد ما يكفي لهذا الملف؛ جرّب مرة أخرى بعد أيام.', 'en': 'Nothing is recorded for this file yet; try again after a few days.'},
     'programme.export.failed': {'fa': 'الان نتوانستم فایل PDF را بسازم. چند لحظهٔ دیگر دوباره امتحان کن.', 'ar': 'لم أستطع إنشاء ملف PDF الآن. جرّب مرة أخرى بعد لحظات.', 'en': 'I could not make the PDF file just now. Try again in a moment.'},
+    'programme.today.title': {
+      'fa': 'برنامهٔ امروز',
+      'ar': 'برنامج اليوم',
+      'en': 'The programme for today',
+    },
+    'programme.today.none': {
+      'fa': 'امروز در این برنامه نوبتی نداری؛ استراحت هم بخشی از برنامه است.',
+      'ar': 'لا توجد حصة لك اليوم في هذا البرنامج؛ الراحة جزء من البرنامج.',
+      'en': 'Nothing is planned for you today in this programme; rest is part of the plan too.',
+    },
+    'programme.past.title': {
+      'fa': 'روزهای گذشته',
+      'ar': 'الأيام الماضية',
+      'en': 'Past days',
+    },
+    'programme.past.done': {
+      'fa': 'انجام شد',
+      'ar': 'أُنجز',
+      'en': 'Done',
+    },
+    'programme.past.notdone': {
+      'fa': 'انجام نشد',
+      'ar': 'لم يُنجز',
+      'en': 'Not done',
+    },
+    'programme.menu.rename': {
+      'fa': 'تغییر نام',
+      'ar': 'تغيير الاسم',
+      'en': 'Rename',
+    },
+    'programme.menu.delete': {
+      'fa': 'حذف برنامه',
+      'ar': 'حذف البرنامج',
+      'en': 'Delete programme',
+    },
+    'programme.menu.edit': {
+      'fa': 'ویرایش با صدی',
+      'ar': 'تعديل مع صدي',
+      'en': 'Edit with Sedi',
+    },
+    'programme.menu.tooltip': {
+      'fa': 'گزینه‌های برنامه',
+      'ar': 'خيارات البرنامج',
+      'en': 'Programme options',
+    },
+    'programme.rename.title': {
+      'fa': 'نام تازهٔ برنامه',
+      'ar': 'الاسم الجديد للبرنامج',
+      'en': 'New name of the programme',
+    },
+    'programme.rename.save': {
+      'fa': 'ذخیره',
+      'ar': 'حفظ',
+      'en': 'Save',
+    },
+    'programme.rename.cancel': {
+      'fa': 'انصراف',
+      'ar': 'إلغاء',
+      'en': 'Cancel',
+    },
+    'programme.rename.failed': {
+      'fa': 'نام برنامه تغییر نکرد؛ یک نام دیگر امتحان کن.',
+      'ar': 'لم يتغيّر اسم البرنامج؛ جرّب اسمًا آخر.',
+      'en': 'The name was not changed; try another name.',
+    },
+    'programme.delete.title': {
+      'fa': 'این برنامه حذف شود؟',
+      'ar': 'هل نحذف هذا البرنامج؟',
+      'en': 'Delete this programme?',
+    },
+    'programme.delete.body': {
+      'fa': 'برنامه از فهرست برداشته می‌شود و یادآورهایش متوقف می‌شود؛ سابقه‌اش در حافظهٔ صدی می‌ماند و می‌توانی از صدی بخواهی برش گرداند.',
+      'ar': 'يُزال البرنامج من القائمة وتتوقف تذكيراته؛ ويبقى سجله في ذاكرة صدي ويمكنك أن تطلب منها إعادته.',
+      'en': 'The programme leaves your list and its reminders stop; its history stays in Sedi memory and you can ask her to bring it back.',
+    },
+    'programme.delete.confirm': {
+      'fa': 'حذف کن',
+      'ar': 'احذف',
+      'en': 'Delete',
+    },
+    'programme.delete.done': {
+      'fa': 'برنامه حذف شد.',
+      'ar': 'تم حذف البرنامج.',
+      'en': 'The programme was deleted.',
+    },
+    'programme.delete.failed': {
+      'fa': 'حذف انجام نشد؛ دوباره امتحان کن.',
+      'ar': 'لم يتم الحذف؛ حاول مرة أخرى.',
+      'en': 'It could not be deleted; try again.',
+    },
+    'programme.edit.seed': {
+      'fa': 'می‌خواهم برنامهٔ «{title}» را اصلاح کنیم.',
+      'ar': 'أريد أن نعدّل برنامج «{title}».',
+      'en': 'I want us to change my programme «{title}».',
+    },
     'exercise.progress': {'fa': 'پیشرفت و نمودار تغییرات', 'ar': 'التقدّم ومخطط التغيّر', 'en': 'Progress and change chart'},
     'exercise.error': {
       'fa': 'الان نتوانستم حرکت امروز را بخوانم. چند لحظهٔ دیگر دوباره باز کن.',

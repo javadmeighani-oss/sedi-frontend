@@ -17,7 +17,7 @@ String _today() {
   return '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 }
 
-Map<String, dynamic> _card(String id, String title, {String todayState = 'today'}) => {
+Map<String, dynamic> _card(String id, String title, {String todayState = 'today', List<int> days = const [6, 1, 3]}) => {
       'id': id,
       'domain': 'exercise',
       'kind': 'home',
@@ -30,7 +30,7 @@ Map<String, dynamic> _card(String id, String title, {String todayState = 'today'
           'time': '07:00',
           'minutes': 10,
           'kcal': 40,
-          'days': [6, 1, 3],
+          'days': days,
           'log': [
             {'day': '2026-12-01', 'state': 'done'},
             {'day': '2026-12-03', 'state': 'skipped', 'reason': 'tired'},
@@ -106,7 +106,7 @@ void main() {
 
   group('programme detail', () {
     Future<_Fake> open(WidgetTester tester, {Map<String, dynamic>? nutrition, String todayState = 'today'}) async {
-      final svc = _Fake(cards: [_card('p1', 'تمرینات صبحگاهی', todayState: todayState)], nutrition: nutrition);
+      final svc = _Fake(cards: [_card('p1', 'تمرینات صبحگاهی', todayState: todayState, days: const [1, 2, 3, 4, 5, 6, 7])], nutrition: nutrition);
       await tester.binding.setSurfaceSize(const Size(420, 2400));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(MaterialApp(home: LifestyleProgrammeDetailPage(programmeId: 'p1', title: 'تمرینات صبحگاهی', service: svc)));
@@ -114,13 +114,20 @@ void main() {
       return svc;
     }
 
-    testWidgets('shows the weekdays, the week log with the reason and the export', (tester) async {
+    testWidgets('R-168: the chart + export sit at the TOP, today comes under them, past days are only ticked / not ticked', (tester) async {
       await open(tester);
-      for (final d in ['programme.day.6', 'programme.day.1', 'programme.day.3']) {
-        expect(find.text(_fa(d)), findsWidgets);
-      }
-      expect(find.textContaining(_fa('programme.skipreason.tired')), findsOneWidget);
-      expect(find.textContaining(_fa('programme.log.missed')), findsOneWidget);
+      final chart = tester.getTopLeft(find.text(_fa('programme.chart'))).dy;
+      final export = tester.getTopLeft(find.text(_fa('programme.export'))).dy;
+      final todayTitle = tester.getTopLeft(find.text(_fa('programme.today.title'))).dy;
+      final step = tester.getTopLeft(find.text('پلانک')).dy;
+      expect(chart < todayTitle && export < todayTitle && todayTitle < step, isTrue);
+      // the old per-day chips with words are gone: the past days are small boxes only
+      expect(find.textContaining(_fa('programme.skipreason.tired')), findsNothing);
+      expect(find.textContaining(_fa('programme.log.missed')), findsNothing);
+      expect(find.byKey(const ValueKey('past-2026-12-01-done')), findsOneWidget);
+      expect(find.byKey(const ValueKey('past-2026-12-03-notdone')), findsOneWidget);
+      expect(find.byKey(const ValueKey('past-2026-12-05-notdone')), findsOneWidget);
+      expect(find.text(_fa('programme.past.title')), findsOneWidget);
       expect(find.text(_fa('programme.export')), findsOneWidget);
       expect(find.text(_fa('programme.chart')), findsOneWidget);
       ReportPdfService.override = _NoNetworkPdf();
@@ -166,7 +173,8 @@ void main() {
 
     testWidgets('an item answered today shows the answer instead of the buttons', (tester) async {
       await open(tester, todayState: 'skipped');
-      expect(find.text(_fa('programme.today.skipped')), findsOneWidget);
+      expect(find.textContaining(_fa('programme.today.skipped')), findsOneWidget);
+      expect(find.textContaining(_fa('programme.skipreason.pain')), findsOneWidget); // Codex P2 (PR 59): the reason of today's answer stays visible
       expect(find.text(_fa('programme.notdone')), findsNothing);
     });
 
