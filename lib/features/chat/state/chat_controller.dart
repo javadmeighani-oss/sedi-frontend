@@ -116,9 +116,12 @@ class ChatController extends ChangeNotifier {
 
   final List<ChatMessage> messages = [];
 
+  /// [streamClient] is a test seam (R-166: the streamed path is covered by a fake stream); the app uses the real client.
+  ChatController({ChatStreamClient? streamClient}) : _streamClient = streamClient ?? ChatStreamClient();
+
   final v1chat.ChatService _chatService = v1chat.ChatService();
   final ApiClient _api = ApiClient();
-  final ChatStreamClient _streamClient = ChatStreamClient();
+  final ChatStreamClient _streamClient;
   final LifestyleRepository _lifestyleRepo = LifestyleRepository();
   final AudioRecorderService _audioRecorder = AudioRecorderService();
   bool _initialized = false;
@@ -371,6 +374,7 @@ class ChatController extends ChangeNotifier {
 
     final streamLocalId = 'sedi-stream-$localId';
     var streamStarted = false;
+    var streamBroken = false; // R-166: once the bubble separator has streamed in, the rest of the reply is NOT shown in this bubble
     final pacer = AssistantStreamPacer();
 
     try {
@@ -381,19 +385,23 @@ class ChatController extends ChangeNotifier {
         healthSubjectId: activeHealthSubjectId,
         onDelta: (delta) {
           void apply(String delta) {
+            if (streamBroken) return;
             if (!streamStarted) {
               streamStarted = true;
               isThinking = false;
               isSpeaking = true;
+              if (delta.contains(BubbleBreak.marker)) streamBroken = true;
               messages.add(
-                ChatMessage.assistant(text: delta, localId: streamLocalId),
+                ChatMessage.assistant(text: BubbleBreak.beforeBreak(delta), localId: streamLocalId),
               );
             } else {
               final idx =
                   messages.indexWhere((m) => m.localId == streamLocalId);
               if (idx >= 0) {
+                final joined = messages[idx].text + delta;
+                if (joined.contains(BubbleBreak.marker)) streamBroken = true;
                 messages[idx] = ChatMessage.assistant(
-                  text: messages[idx].text + delta,
+                  text: BubbleBreak.beforeBreak(joined),
                   localId: streamLocalId,
                 );
               }
@@ -414,18 +422,24 @@ class ChatController extends ChangeNotifier {
         if (!streamStarted && streamed.message.trim().isNotEmpty) {
           await _appendAssistantResponse(streamed);
         } else if (streamStarted && streamed.message.trim().isNotEmpty) {
+          final bubbles = BubbleBreak.parts(streamed.message); // R-166: the streamed reply keeps its bubble breaks (no break = the whole text, untouched)
           final idx = messages.indexWhere((m) => m.localId == streamLocalId);
           if (idx >= 0) {
             messages[idx] = ChatMessage.assistant(
-              text: streamed.message,
+              text: bubbles.first,
               localId: streamLocalId,
-              links: streamed.links,
+              links: bubbles.length == 1 ? streamed.links : const <ChatLink>[],
             );
+          }
+          if (bubbles.length > 1) {
+            _followParts = bubbles.sublist(1);
+            _followLinks = streamed.links;
           }
         }
         isThinking = false;
         isSpeaking = false;
         notifyListeners();
+        _continueBubbles();
         return;
       }
     } catch (e) {
@@ -764,6 +778,8 @@ class ChatController extends ChangeNotifier {
 
   @override
   void dispose() {
+    _bubbleEpoch++; // R-166 (Codex P2): a pending next bubble must not run on a disposed controller
+    _followParts = const <String>[];
     _revealPacer?.cancel();
     _streamClient.dispose();
     super.dispose();

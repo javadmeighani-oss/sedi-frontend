@@ -6,6 +6,13 @@ class BubbleBreak {
   static const String marker = '⁣';
   static final RegExp _line = RegExp(r'\n[ \t]*⁣[ \t]*\n');
 
+  /// While a reply is streamed: what may be shown in the CURRENT bubble - the text before the first separator (the rest arrives as its own bubble at the end).
+  /// Without a separator the text is returned as it is.
+  static String beforeBreak(String text) {
+    final at = text.indexOf(marker);
+    return at < 0 ? text : text.substring(0, at).trimRight();
+  }
+
   /// The bubbles of one reply (trimmed, never empty); the whole text when there is no separator.
   static List<String> parts(String text) {
     if (!text.contains(marker)) return <String>[text]; // no separator: the text is untouched (not even trimmed)
