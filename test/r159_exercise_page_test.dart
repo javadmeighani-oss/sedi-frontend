@@ -173,7 +173,8 @@ void main() {
 
     testWidgets('an item answered today shows the answer instead of the buttons', (tester) async {
       await open(tester, todayState: 'skipped');
-      expect(find.text(_fa('programme.today.skipped')), findsOneWidget);
+      expect(find.textContaining(_fa('programme.today.skipped')), findsOneWidget);
+      expect(find.textContaining(_fa('programme.skipreason.pain')), findsOneWidget); // Codex P2 (PR 59): the reason of today's answer stays visible
       expect(find.text(_fa('programme.notdone')), findsNothing);
     });
 

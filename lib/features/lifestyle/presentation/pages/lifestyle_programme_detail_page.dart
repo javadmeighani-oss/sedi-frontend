@@ -405,6 +405,18 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
     return '• ${_d(qty)} ${alt.unitLabel} ${alt.name}$kcal';
   }
 
+  /// Codex P2 (PR 59): today's answer keeps its reason - «not done today · you were tired» - the only place the reason is shown now that the word chips are gone.
+  String _todayAnswer(ProgrammeItem it, String state) {
+    if (state == 'done') return _t('programme.today.done');
+    final iso = _iso(_now);
+    var reason = '';
+    for (final e in it.log) {
+      if (e.day == iso && e.state == 'skipped') reason = e.reason;
+    }
+    final base = _t('programme.today.skipped');
+    return reason.isEmpty ? base : '$base · ${_t('programme.skipreason.$reason')}';
+  }
+
   Widget _itemBox(ProgrammeCard p, ProgrammeItem it) {
     final detail = <String>[
       if (it.time.isNotEmpty) _d(it.time),
@@ -442,7 +454,7 @@ class _LifestyleProgrammeDetailPageState extends State<LifestyleProgrammeDetailP
                 ],
               )
             else
-              Text(_t(today == 'done' ? 'programme.today.done' : 'programme.today.skipped'),
+              Text(_todayAnswer(it, today),
                   style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: SediGlass.inkDeep)),
           ],
         ],
