@@ -175,6 +175,7 @@ class Gate3AttachmentFlow {
     final messenger = ScaffoldMessenger.of(context);
     final summary = (item.summary ?? '').trim();
     final analysis = (item.analysisText ?? '').trim();
+    final pack = (item.analysis?.isPackCard ?? false) ? item.analysis!.pack : null; // R-172: a medicine pack has its own card
     final rawFindings = item.findings?['findings'];
     final findings = <String>[];
     if (rawFindings is List) {
@@ -214,15 +215,16 @@ class Gate3AttachmentFlow {
                     ),
                   ),
                   const SizedBox(height: 10),
-                  Text(
-                    summary,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      height: 1.5,
-                      color: AppTheme.textPrimary,
+                  if (pack == null)
+                    Text(
+                      summary,
+                      style: const TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: AppTheme.textPrimary,
+                      ),
                     ),
-                  ),
-                  if (analysis.isNotEmpty || (item.analysis?.isLabCard ?? false) || (item.analysis?.isRxCard ?? false)) ...[
+                  if (analysis.isNotEmpty || pack != null || (item.analysis?.isLabCard ?? false) || (item.analysis?.isRxCard ?? false)) ...[
                     const SizedBox(height: 10),
                     Gate3DocumentCard(analysis: item.analysis, analysisText: analysis, l10n: l10n),
                   ],
@@ -247,14 +249,27 @@ class Gate3AttachmentFlow {
                         ),
                       ),
                   ],
-                  const SizedBox(height: 10),
-                  Text(
-                    l10n.attachNotAdvice,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppTheme.textSecondary,
-                    ),
-                  ),
+                  if (pack != null) ...[
+                    const SizedBox(height: 10),
+                    for (final answer in <(String, String)>[
+                      (l10n.packInfoButton, l10n.packInfoMessage(pack.name)),
+                      (l10n.packTakeButton, l10n.packTakeMessage(pack.name)),
+                      (l10n.packSickButton, l10n.packSickMessage(pack.name)),
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: SizedBox(
+                          width: double.infinity,
+                          child: OutlinedButton(
+                            onPressed: () {
+                              Navigator.of(ctx).pop();
+                              onTalk(answer.$2);
+                            },
+                            child: Text(answer.$1),
+                          ),
+                        ),
+                      ),
+                  ],
                   const SizedBox(height: 14),
                   SizedBox(
                     width: double.infinity,
@@ -291,7 +306,7 @@ class Gate3AttachmentFlow {
                     child: OutlinedButton(
                       onPressed: () {
                         Navigator.of(ctx).pop();
-                        onTalk(l10n.attachTalkMessage(summary));
+                        onTalk(pack != null ? l10n.packSentMessage(pack.name) : l10n.attachTalkMessage(summary));
                       },
                       child: Text(l10n.attachTalk),
                     ),

@@ -20,6 +20,7 @@ class Gate3DocumentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = analysis;
+    if (a != null && a.isPackCard) return _packCard(a.pack!);
     if (a != null && a.isRxCard) return _rxCard(a);
     if (a == null || !a.isLabCard) {
       if (analysisText.trim().isEmpty) return const SizedBox.shrink();
@@ -53,6 +54,28 @@ class Gate3DocumentCard extends StatelessWidget {
         for (final n in a.notes) ...[
           const SizedBox(height: 10),
           Text(n, style: const TextStyle(fontSize: 15, height: 1.5, color: AppTheme.textPrimary)),
+        ],
+      ],
+    );
+  }
+
+  /// R-172: a photographed medicine pack - the name, the printed facts, one short introduction, then the one question about the user's purpose.
+  Widget _packCard(DocPack p) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(p.name, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, height: 1.4, color: AppTheme.textPrimary)),
+        if (p.facts.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(p.facts, style: const TextStyle(fontSize: 14, height: 1.5, color: AppTheme.textSecondary)),
+        ],
+        if (p.intro.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          Text(p.intro, style: const TextStyle(fontSize: _body, height: 1.55, color: AppTheme.textPrimary)),
+        ],
+        if (p.question.isNotEmpty) ...[
+          const SizedBox(height: 14),
+          Text(p.question, style: const TextStyle(fontSize: _body, fontWeight: FontWeight.w700, height: 1.55, color: AppTheme.textPrimary)),
         ],
       ],
     );

@@ -185,10 +185,29 @@ extension Gate3MemoryL10n on Gate3Localization {
       );
   String get attachFindings =>
       _p(en: 'Printed values', fa: 'مقادیر نوشته‌شده', ar: 'القيم المكتوبة');
-  String get attachNotAdvice => _p(
-        en: 'I only read what is printed; I do not interpret it as a diagnosis.',
-        fa: 'من فقط آنچه نوشته شده را می‌خوانم؛ تفسیر پزشکی نمی‌کنم.',
-        ar: 'أقرأ فقط ما هو مكتوب ولا أفسّره طبياً.',
+  // R-172: a photographed medicine pack - the quick answers to «why did you send this pack?» (each one is sent to the chat as the user's own words).
+  String get packInfoButton => _p(en: 'I want information', fa: 'اطلاعات می‌خواهم', ar: 'أريد معلومات');
+  String get packTakeButton => _p(en: 'I take it', fa: 'مصرفش می‌کنم', ar: 'أستعمله');
+  String get packSickButton => _p(en: 'I am ill and want to take it', fa: 'مریضم و می‌خواهم بخورم', ar: 'أنا مريض وأريد تناوله');
+  String packInfoMessage(String name) => _p(
+        en: 'I want information about $name.',
+        fa: 'درباره‌ی $name اطلاعات می‌خواهم.',
+        ar: 'أريد معلومات عن $name.',
+      );
+  String packTakeMessage(String name) => _p(
+        en: 'I take $name; build a plan and a reminder for it.',
+        fa: 'من $name را مصرف می‌کنم؛ برایش برنامه و یادآور بساز.',
+        ar: 'أستعمل $name؛ أعدّ لي برنامجًا وتذكيرًا.',
+      );
+  String packSickMessage(String name) => _p(
+        en: 'I am ill and I want to take $name.',
+        fa: 'مریض شده‌ام و می‌خواهم $name را مصرف کنم.',
+        ar: 'مرضت وأريد تناول $name.',
+      );
+  String packSentMessage(String name) => _p(
+        en: 'I sent you the pack of $name.',
+        fa: 'عکس بستهٔ $name را برایت فرستادم.',
+        ar: 'أرسلت لك صورة علبة $name.',
       );
   String get attachNextVisitButton => _p(
         en: 'Add the next visit to my plan',
