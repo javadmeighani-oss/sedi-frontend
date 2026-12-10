@@ -24,7 +24,7 @@ Map<String, dynamic> _card(String id, String domain, String title, {String group
           'time': '07:00',
           'minutes': 10,
           'kcal': 40,
-          'days': [1, 3],
+          'days': [1, 2, 3, 4, 5, 6, 7], // every day: the page lists only TODAY's moves, so a fixed weekday made this test pass or fail by the calendar (R-104)
           'how': how,
           'log': <Map<String, dynamic>>[],
         },
