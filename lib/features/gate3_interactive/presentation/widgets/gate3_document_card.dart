@@ -67,8 +67,8 @@ class Gate3DocumentCard extends StatelessWidget {
           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
         ),
         const SizedBox(height: 6),
-        for (final m in a.meds) _medRow(m),
-        for (final al in a.alerts) _alertRow(al),
+        for (var i = 0; i < a.meds.length; i++) _medRow(a.meds[i], i),
+        for (var i = 0; i < a.alerts.length; i++) _alertRow(a.alerts[i], i),
         for (final n in a.notes) ...[
           const SizedBox(height: 10),
           Text(n, style: const TextStyle(fontSize: 15, height: 1.5, color: AppTheme.textPrimary)),
@@ -77,9 +77,9 @@ class Gate3DocumentCard extends StatelessWidget {
     );
   }
 
-  Widget _medRow(DocMed m) {
+  Widget _medRow(DocMed m, int index) {
     return Container(
-      key: ValueKey('docmed_${m.name}_${m.detail}'),
+      key: ValueKey('docmed_$index'),
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -121,9 +121,9 @@ class Gate3DocumentCard extends StatelessWidget {
     );
   }
 
-  Widget _alertRow(DocAlert al) {
+  Widget _alertRow(DocAlert al, int index) {
     return Container(
-      key: ValueKey('docalert_${al.kind}_${al.name}'),
+      key: ValueKey('docalert_$index'),
       margin: const EdgeInsets.only(bottom: 8),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(

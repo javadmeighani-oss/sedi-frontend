@@ -201,11 +201,37 @@ void main() {
         ),
       ));
       expect(find.text(l10n.docRxTitle), findsOneWidget);
-      expect(find.byKey(const ValueKey('docmed_Metformin_500 mg \u2022 tablet \u2022 twice a day')), findsOneWidget);
+      expect(find.byKey(const ValueKey('docmed_0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('docmed_1')), findsOneWidget);
       expect(find.text(l10n.docRxTracked), findsOneWidget);
       expect(find.text('Metformin appears more than once.'), findsOneWidget);
       expect(find.text('Once you confirm, these are recorded.'), findsOneWidget);
       expect(find.text('plain rx text'), findsNothing);
     });
   }
+
+  testWidgets('the same medicine printed twice gives two rows with distinct keys (no duplicate-key crash)', (tester) async {
+    final item = MemoryAttachment.tryParse({
+      'id': 12,
+      'kind': 'document',
+      'status': 'ready',
+      'analysis': {
+        'medications': [
+          {'name': 'Metformin', 'strength': '500 mg', 'state': 'new'},
+          {'name': 'Metformin', 'strength': '500 mg', 'state': 'new'},
+        ],
+        'alerts': [
+          {'kind': 'duplicate', 'name': 'Metformin', 'text': 'listed twice'},
+          {'kind': 'duplicate', 'name': 'Metformin', 'text': 'listed twice again'},
+        ],
+      },
+    })!;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: SingleChildScrollView(child: Gate3DocumentCard(analysis: item.analysis, analysisText: '', l10n: Gate3Localization('en')))),
+    ));
+    expect(find.byKey(const ValueKey('docmed_0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('docmed_1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('docalert_1')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }
