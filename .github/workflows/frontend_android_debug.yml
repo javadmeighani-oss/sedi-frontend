@@ -139,7 +139,7 @@ jobs:
         run: flutter test test/a3_phone_change_otp_test.dart
 
       - name: Targeted memory / attachments tests (R-021 M4)
-        run: flutter test test/ack_parser_test.dart test/m4_memory_attachments_test.dart test/a3_single_page_profile_test.dart
+        run: flutter test test/ack_parser_test.dart test/gate3_wait_ring_test.dart test/m4_memory_attachments_test.dart test/a3_single_page_profile_test.dart
 
       - name: Targeted R-130 user places tests
         run: flutter test test/r130_user_places_test.dart

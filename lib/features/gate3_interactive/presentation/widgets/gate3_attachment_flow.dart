@@ -11,6 +11,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../gate3_localization.dart';
 import '../gate3_memory_l10n.dart';
 import 'gate3_document_card.dart';
+import 'gate3_wait_ring.dart';
 
 enum Gate3AttachmentSource { camera, gallery, file }
 
@@ -103,20 +104,25 @@ class Gate3AttachmentFlow {
     final messenger = ScaffoldMessenger.of(context);
     final picked = await _pick(source);
     if (picked == null) return;
-    _toast(messenger, l10n.attachUploading);
-    final up = await _service.upload(
-      bytes: picked.bytes,
-      filename: picked.name,
-      mimeType: picked.mime,
-    );
-    final uploaded = up.data;
-    if (!up.ok || uploaded == null) {
-      _toast(messenger, errorText(l10n, up));
-      return;
+    // R-174: the wait is an animated ring (no text box); the words are for screen readers only.
+    final ring = Gate3WaitRing.show(context, semanticsLabel: l10n.attachReading);
+    late final ApiResponse<MemoryAttachment> done;
+    try {
+      final up = await _service.upload(
+        bytes: picked.bytes,
+        filename: picked.name,
+        mimeType: picked.mime,
+      );
+      final uploaded = up.data;
+      if (!up.ok || uploaded == null) {
+        ring?.hide();
+        _toast(messenger, errorText(l10n, up));
+        return;
+      }
+      done = await _service.process(uploaded.id);
+    } finally {
+      ring?.hide();
     }
-    _toast(messenger, l10n.attachReading);
-    final done = await _service.process(uploaded.id);
-    messenger.hideCurrentSnackBar();
     final result = done.data;
     if (!done.ok || result == null) {
       _toast(messenger, errorText(l10n, done));
@@ -134,8 +140,8 @@ class Gate3AttachmentFlow {
   ) async {
     final l10n = Gate3Localization(lang);
     final messenger = ScaffoldMessenger.of(context);
+    final ring = Gate3WaitRing.show(context, semanticsLabel: l10n.voiceTranscribing); // R-174: ring, not a text box
     try {
-      _toast(messenger, l10n.voiceTranscribing);
       final bytes = await File(path).readAsBytes();
       final up = await _service.upload(
         bytes: bytes,
@@ -148,7 +154,7 @@ class Gate3AttachmentFlow {
         return null;
       }
       final done = await _service.process(uploaded.id);
-      messenger.hideCurrentSnackBar();
+      ring?.hide();
       final text = (done.data?.transcript ?? done.data?.summary ?? '').trim();
       // The transcript becomes the user's message; the voice note record is not needed any more.
       _service.delete(uploaded.id);
@@ -163,6 +169,8 @@ class Gate3AttachmentFlow {
     } catch (_) {
       _toast(messenger, l10n.voiceFailed);
       return null;
+    } finally {
+      ring?.hide();
     }
   }
 
