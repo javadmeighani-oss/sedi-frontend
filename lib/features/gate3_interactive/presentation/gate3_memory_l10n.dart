@@ -131,8 +131,11 @@ extension Gate3MemoryL10n on Gate3Localization {
         fa: 'اول حافظه را از پروفایل روشن کن.',
         ar: 'شغّل الذاكرة من ملفك أولاً.',
       );
-  String get attachResultTitle =>
-      _p(en: 'I read your document', fa: 'مدرکت را خواندم', ar: 'قرأت وثيقتك');
+  String get attachResultTitle => _p(en: 'Checked', fa: 'بررسی شد', ar: 'تمّت المراجعة');
+  // R-176 (Javad): a photographed pack / image says «تصویر بررسی شد» instead of «مدرکت را خواندم»
+  String get attachResultTitleImage => _p(en: 'Image checked', fa: 'تصویر بررسی شد', ar: 'تمّت مراجعة الصورة');
+  // R-176 (Javad): the one short line under the wait ring
+  String get waitCaption => _p(en: 'Sedi is checking it', fa: 'صدی در حال بررسی است', ar: 'صدي تقوم بالفحص الآن');
   String get docOutOfRange => _p(
         en: 'Marked outside the printed range',
         fa: 'خارج از محدودهٔ نوشته‌شده',

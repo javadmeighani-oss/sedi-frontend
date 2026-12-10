@@ -105,7 +105,7 @@ class Gate3AttachmentFlow {
     final picked = await _pick(source);
     if (picked == null) return;
     // R-174: the wait is an animated ring (no text box); the words are for screen readers only.
-    final ring = Gate3WaitRing.show(context, semanticsLabel: l10n.attachReading);
+    final ring = Gate3WaitRing.show(context, semanticsLabel: l10n.attachReading, caption: l10n.waitCaption);
     late final ApiResponse<MemoryAttachment> done;
     try {
       final up = await _service.upload(
@@ -140,7 +140,7 @@ class Gate3AttachmentFlow {
   ) async {
     final l10n = Gate3Localization(lang);
     final messenger = ScaffoldMessenger.of(context);
-    final ring = Gate3WaitRing.show(context, semanticsLabel: l10n.voiceTranscribing); // R-174: ring, not a text box
+    final ring = Gate3WaitRing.show(context, semanticsLabel: l10n.voiceTranscribing, caption: l10n.waitCaption); // R-174: ring, not a text box
     try {
       final bytes = await File(path).readAsBytes();
       final up = await _service.upload(
@@ -215,7 +215,7 @@ class Gate3AttachmentFlow {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    l10n.attachResultTitle,
+                    pack != null ? l10n.attachResultTitleImage : l10n.attachResultTitle,
                     style: const TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
