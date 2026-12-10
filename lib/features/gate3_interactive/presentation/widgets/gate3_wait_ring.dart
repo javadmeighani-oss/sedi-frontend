@@ -15,10 +15,13 @@ class Gate3WaitRing {
   bool _gone = false;
 
   /// Shows the ring; returns null when there is no overlay (nothing breaks, the flow just runs without it).
-  static Gate3WaitRing? show(BuildContext context, {String? semanticsLabel, String? caption}) {
+  static Gate3WaitRing? show(BuildContext context,
+      {String? semanticsLabel, String? caption}) {
     final overlay = Overlay.maybeOf(context, rootOverlay: true);
     if (overlay == null) return null;
-    final entry = OverlayEntry(builder: (_) => Gate3WaitRingView(semanticsLabel: semanticsLabel, caption: caption));
+    final entry = OverlayEntry(
+        builder: (_) => Gate3WaitRingView(
+            semanticsLabel: semanticsLabel, caption: caption));
     overlay.insert(entry);
     return Gate3WaitRing._(entry);
   }
@@ -43,8 +46,11 @@ class Gate3WaitRingView extends StatefulWidget {
   State<Gate3WaitRingView> createState() => _Gate3WaitRingViewState();
 }
 
-class _Gate3WaitRingViewState extends State<Gate3WaitRingView> with SingleTickerProviderStateMixin {
-  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2400))..repeat();
+class _Gate3WaitRingViewState extends State<Gate3WaitRingView>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+      vsync: this, duration: const Duration(milliseconds: 2400))
+    ..repeat();
 
   @override
   void dispose() {
@@ -62,28 +68,37 @@ class _Gate3WaitRingViewState extends State<Gate3WaitRingView> with SingleTicker
           liveRegion: true,
           label: widget.semanticsLabel ?? caption,
           excludeSemantics: true,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                key: const Key('gate3WaitRing'),
-                width: Gate3WaitRingView.size,
-                height: Gate3WaitRingView.size,
-                child: AnimatedBuilder(
-                  animation: _c,
-                  builder: (_, __) => CustomPaint(painter: _RingPainter(_c.value)),
+          child: Material(
+            type: MaterialType.transparency,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  key: const Key('gate3WaitRing'),
+                  width: Gate3WaitRingView.size,
+                  height: Gate3WaitRingView.size,
+                  child: AnimatedBuilder(
+                    animation: _c,
+                    builder: (_, __) =>
+                        CustomPaint(painter: _RingPainter(_c.value)),
+                  ),
                 ),
-              ),
-              if (caption != null && caption.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                Text(
-                  caption,
-                  key: const Key('gate3WaitCaption'),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.gate2ButtonOlive),
-                ),
+                if (caption != null && caption.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    caption,
+                    key: const Key('gate3WaitCaption'),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.gate2ButtonOlive,
+                        decoration: TextDecoration
+                            .none), // Codex P2, PR 64: an overlay has no Material, so the default style would underline the caption
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -111,7 +126,10 @@ class _RingPainter extends CustomPainter {
         ..shader = RadialGradient(colors: [
           AppTheme.pistachioGreen.withOpacity(0.0),
           AppTheme.pistachioGreen.withOpacity(0.10 + 0.14 * breath),
-        ], stops: const [0.55, 1.0]).createShader(Rect.fromCircle(center: c, radius: haloRadius)),
+        ], stops: const [
+          0.55,
+          1.0
+        ]).createShader(Rect.fromCircle(center: c, radius: haloRadius)),
     );
 
     final outer = Rect.fromCircle(center: c, radius: r * 0.72);
@@ -131,7 +149,11 @@ class _RingPainter extends CustomPainter {
         ..shader = SweepGradient(
           startAngle: 0,
           endAngle: math.pi * 1.55,
-          colors: [AppTheme.pistachioGreen.withOpacity(0.15), AppTheme.pistachioGreen, AppTheme.gate2ButtonOlive],
+          colors: [
+            AppTheme.pistachioGreen.withOpacity(0.15),
+            AppTheme.pistachioGreen,
+            AppTheme.gate2ButtonOlive
+          ],
         ).createShader(outer),
     );
     canvas.restore();
@@ -139,7 +161,10 @@ class _RingPainter extends CustomPainter {
     final inner = Rect.fromCircle(center: c, radius: r * 0.46);
     canvas.save();
     canvas.translate(c.dx, c.dy);
-    canvas.rotate(-t * 2 * math.pi * 1.6);
+    canvas.rotate(-t *
+        2 *
+        math.pi *
+        2); // Codex P3, PR 64: a whole number of turns per cycle, so the loop restart never jumps
     canvas.translate(-c.dx, -c.dy);
     canvas.drawArc(
       inner,

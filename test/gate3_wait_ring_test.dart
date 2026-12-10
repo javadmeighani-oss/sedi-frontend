@@ -22,6 +22,7 @@ void main() {
     expect(find.byType(DecoratedBox), findsNothing); // no white disc, no border, no shadow behind the ring
     expect(find.byType(SnackBar), findsNothing);
     expect(find.text('Sedi is checking it'), findsOneWidget); // one short line, not a box
+    expect(tester.widget<Text>(find.byKey(const Key('gate3WaitCaption'))).style?.decoration, TextDecoration.none); // overlay has no Material: no default underline
     expect(find.bySemanticsLabel('Sedi is reading it…'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 700)); // it keeps turning without errors
     ring!.hide();
