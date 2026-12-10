@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sedi_app/core/memory/memory_attachment.dart';
@@ -233,5 +235,69 @@ void main() {
     expect(find.byKey(const ValueKey('docmed_1')), findsOneWidget);
     expect(find.byKey(const ValueKey('docalert_1')), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  // ---- R-172: a photographed medicine pack ------------------------------------------------------------------------------------------------------------
+  Map<String, dynamic> packItem() => {
+        'id': 21,
+        'kind': 'document',
+        'status': 'ready',
+        'summary': 'a blister of ibuprofen',
+        'analysis': {
+          'pack': {
+            'name': 'GELOPAIN 400',
+            'facts': 'active ingredient: Ibuprofen; strength: 400 mg',
+            'intro': 'GELOPAIN 400 is a pain and fever reliever.',
+            'question': 'Why did you send this pack?',
+          },
+          'medications': [
+            {'name': 'GELOPAIN 400', 'strength': '400 mg', 'state': ''},
+          ],
+          'text': 'plain pack text',
+        },
+      };
+
+  test('a pack payload is read into ONE pack card model and is not a prescription card', () {
+    final a = MemoryAttachment.tryParse(packItem())!.analysis!;
+    expect(a.isPackCard, isTrue);
+    expect(a.pack!.name, 'GELOPAIN 400');
+    expect(a.pack!.question, 'Why did you send this pack?');
+    expect(a.isRxCard, isFalse); // one medicine row without printed detail must not be drawn as a prescription
+  });
+
+  test('a payload without a pack name or with garbage never becomes a pack card', () {
+    expect(DocumentAnalysis.tryParse({'pack': {'name': '  '}})!.isPackCard, isFalse);
+    expect(DocumentAnalysis.tryParse({'pack': 'x'})!.isPackCard, isFalse);
+    expect(DocumentAnalysis.tryParse({})!.isPackCard, isFalse);
+  });
+
+  for (final lang in ['fa', 'en', 'ar']) {
+    testWidgets('the pack card shows the name, the facts, the introduction and the one question ($lang)', (tester) async {
+      final item = MemoryAttachment.tryParse(packItem())!;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: SingleChildScrollView(child: Gate3DocumentCard(analysis: item.analysis, analysisText: item.analysisText ?? '', l10n: Gate3Localization(lang)))),
+      ));
+      expect(find.text('GELOPAIN 400'), findsOneWidget);
+      expect(find.text('active ingredient: Ibuprofen; strength: 400 mg'), findsOneWidget);
+      expect(find.text('GELOPAIN 400 is a pain and fever reliever.'), findsOneWidget);
+      expect(find.text('Why did you send this pack?'), findsOneWidget);
+      expect(find.text('plain pack text'), findsNothing);
+    });
+
+    test('the quick answers and the seeds exist in every language and carry the medicine name ($lang)', () {
+      final l10n = Gate3Localization(lang);
+      for (final text in [l10n.packInfoButton, l10n.packTakeButton, l10n.packSickButton]) {
+        expect(text.trim(), isNotEmpty);
+      }
+      for (final seed in [l10n.packInfoMessage('GELOPAIN 400'), l10n.packTakeMessage('GELOPAIN 400'), l10n.packSickMessage('GELOPAIN 400'), l10n.packSentMessage('GELOPAIN 400')]) {
+        expect(seed, contains('GELOPAIN 400'));
+      }
+    });
+  }
+
+  test('the sentence «I do not interpret it medically» is gone from the app texts', () {
+    final src = File('lib/features/gate3_interactive/presentation/gate3_memory_l10n.dart').readAsStringSync();
+    expect(src.contains('تفسیر پزشکی نمی'), isFalse);
+    expect(src.contains('attachNotAdvice'), isFalse);
   });
 }

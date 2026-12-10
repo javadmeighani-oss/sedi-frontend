@@ -109,6 +109,7 @@ class DocumentAnalysis {
     this.modality = '',
     this.meds = const [],
     this.alerts = const [],
+    this.pack,
   });
   final String head;
   final List<DocFlag> flagged;
@@ -120,8 +121,14 @@ class DocumentAnalysis {
   final List<DocMed> meds;
   final List<DocAlert> alerts;
 
+  /// R-172: a photographed medicine pack (ONE medicine, a short introduction and the question about the user's purpose).
+  final DocPack? pack;
+
+  /// true when the medicine-pack card can be drawn.
+  bool get isPackCard => pack != null && pack!.name.isNotEmpty;
+
   /// true when the prescription card can be drawn (some printed detail, a warning, or an already-tracked medicine).
-  bool get isRxCard => meds.isNotEmpty && (alerts.isNotEmpty || meds.any((m) => m.detail.isNotEmpty || m.tracked));
+  bool get isRxCard => !isPackCard && meds.isNotEmpty && (alerts.isNotEmpty || meds.any((m) => m.detail.isNotEmpty || m.tracked));
 
   /// true when the lab card can be drawn (a head line plus at least one row).
   bool get isLabCard => head.isNotEmpty && (flagged.isNotEmpty || trends.isNotEmpty);
@@ -193,7 +200,18 @@ class DocumentAnalysis {
         }
       }
     }
+    DocPack? pack;
+    final rawPack = raw['pack'];
+    if (rawPack is Map && s(rawPack['name']).trim().isNotEmpty) {
+      pack = DocPack(
+        name: s(rawPack['name']).trim(),
+        facts: s(rawPack['facts']).trim(),
+        intro: s(rawPack['intro']).trim(),
+        question: s(rawPack['question']).trim(),
+      );
+    }
     return DocumentAnalysis(
+      pack: pack,
       meds: meds,
       alerts: alerts,
       head: s(raw['head']).trim(),
@@ -203,6 +221,15 @@ class DocumentAnalysis {
       modality: s(raw['modality']),
     );
   }
+}
+
+/// R-172: what the app shows for a photographed medicine pack.
+class DocPack {
+  const DocPack({required this.name, this.facts = '', this.intro = '', this.question = ''});
+  final String name;
+  final String facts;
+  final String intro;
+  final String question;
 }
 
 /// One medicine of a read prescription: exactly what the document printed + whether it is already among the user's reminders.
