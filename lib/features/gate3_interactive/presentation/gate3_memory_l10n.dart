@@ -138,6 +138,16 @@ extension Gate3MemoryL10n on Gate3Localization {
         fa: 'خارج از محدودهٔ نوشته‌شده',
         ar: 'خارج النطاق المكتوب',
       );
+  String get docRxTitle => _p(
+        en: 'Medicines on this prescription',
+        fa: 'داروهای این نسخه',
+        ar: 'أدوية هذه الوصفة',
+      );
+  String get docRxTracked => _p(
+        en: 'Already in your reminders',
+        fa: 'در یادآورهایت هست',
+        ar: 'في تذكيراتك',
+      );
   String get docDirHigh => _p(en: 'High', fa: 'بالا', ar: 'مرتفع');
   String get docDirLow => _p(en: 'Low', fa: 'پایین', ar: 'منخفض');
   String get docTrendTitle => _p(

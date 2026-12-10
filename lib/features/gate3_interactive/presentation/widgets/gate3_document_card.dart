@@ -20,6 +20,7 @@ class Gate3DocumentCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final a = analysis;
+    if (a != null && a.isRxCard) return _rxCard(a);
     if (a == null || !a.isLabCard) {
       if (analysisText.trim().isEmpty) return const SizedBox.shrink();
       return Text(
@@ -54,6 +55,90 @@ class Gate3DocumentCard extends StatelessWidget {
           Text(n, style: const TextStyle(fontSize: 15, height: 1.5, color: AppTheme.textPrimary)),
         ],
       ],
+    );
+  }
+
+  Widget _rxCard(DocumentAnalysis a) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          l10n.docRxTitle,
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w700, color: AppTheme.textSecondary),
+        ),
+        const SizedBox(height: 6),
+        for (final m in a.meds) _medRow(m),
+        for (final al in a.alerts) _alertRow(al),
+        for (final n in a.notes) ...[
+          const SizedBox(height: 10),
+          Text(n, style: const TextStyle(fontSize: 15, height: 1.5, color: AppTheme.textPrimary)),
+        ],
+      ],
+    );
+  }
+
+  Widget _medRow(DocMed m) {
+    return Container(
+      key: ValueKey('docmed_${m.name}_${m.detail}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.textSecondary.withOpacity(0.35), width: 1.2),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  m.name,
+                  style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                ),
+              ),
+              if (m.tracked)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: AppTheme.pistachioGreen.withOpacity(0.18),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    l10n.docRxTracked,
+                    style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppTheme.textPrimary),
+                  ),
+                ),
+            ],
+          ),
+          if (m.detail.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(m.detail, style: const TextStyle(fontSize: 15, height: 1.45, color: AppTheme.textSecondary)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _alertRow(DocAlert al) {
+    return Container(
+      key: ValueKey('docalert_${al.kind}_${al.name}'),
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppTheme.dangerRed.withOpacity(0.07),
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppTheme.dangerRed.withOpacity(0.45), width: 1.2),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(Icons.info_outline_rounded, size: 22, color: AppTheme.dangerRed),
+          const SizedBox(width: 8),
+          Expanded(child: Text(al.text, style: const TextStyle(fontSize: 15, height: 1.45, color: AppTheme.textPrimary))),
+        ],
+      ),
     );
   }
 

@@ -107,12 +107,21 @@ class DocumentAnalysis {
     this.trends = const [],
     this.notes = const [],
     this.modality = '',
+    this.meds = const [],
+    this.alerts = const [],
   });
   final String head;
   final List<DocFlag> flagged;
   final List<DocTrend> trends;
   final List<String> notes;
   final String modality;
+
+  /// R-171 D1b: the medicines of a read prescription (as printed) and the plain warnings about them.
+  final List<DocMed> meds;
+  final List<DocAlert> alerts;
+
+  /// true when the prescription card can be drawn (some printed detail, a warning, or an already-tracked medicine).
+  bool get isRxCard => meds.isNotEmpty && (alerts.isNotEmpty || meds.any((m) => m.detail.isNotEmpty || m.tracked));
 
   /// true when the lab card can be drawn (a head line plus at least one row).
   bool get isLabCard => head.isNotEmpty && (flagged.isNotEmpty || trends.isNotEmpty);
@@ -159,7 +168,34 @@ class DocumentAnalysis {
         if (s(n).trim().isNotEmpty) notes.add(s(n).trim());
       }
     }
+    final meds = <DocMed>[];
+    final rawMeds = raw['medications'];
+    if (rawMeds is List) {
+      for (final d in rawMeds.take(15)) {
+        if (d is Map && s(d['name']).isNotEmpty) {
+          meds.add(DocMed(
+            name: s(d['name']),
+            strength: s(d['strength']),
+            form: s(d['form']),
+            frequency: s(d['frequency']),
+            duration: s(d['duration']),
+            state: s(d['state']),
+          ));
+        }
+      }
+    }
+    final alerts = <DocAlert>[];
+    final rawAlerts = raw['alerts'];
+    if (rawAlerts is List) {
+      for (final a in rawAlerts.take(10)) {
+        if (a is Map && s(a['text']).trim().isNotEmpty) {
+          alerts.add(DocAlert(kind: s(a['kind']), name: s(a['name']), text: s(a['text']).trim()));
+        }
+      }
+    }
     return DocumentAnalysis(
+      meds: meds,
+      alerts: alerts,
       head: s(raw['head']).trim(),
       flagged: flagged,
       trends: trends,
@@ -167,4 +203,29 @@ class DocumentAnalysis {
       modality: s(raw['modality']),
     );
   }
+}
+
+/// One medicine of a read prescription: exactly what the document printed + whether it is already among the user's reminders.
+class DocMed {
+  const DocMed({required this.name, this.strength = '', this.form = '', this.frequency = '', this.duration = '', this.state = ''});
+  final String name;
+  final String strength;
+  final String form;
+  final String frequency;
+  final String duration;
+
+  /// new | tracked | '' (unknown)
+  final String state;
+  bool get tracked => state == 'tracked';
+
+  /// «500 mg • tablet • twice a day • 30 days» (only what was printed)
+  String get detail => [strength, form, frequency, duration].where((x) => x.isNotEmpty).join(' \u2022 ');
+}
+
+/// A plain warning about the prescription (a medicine listed twice, or a name equal to a stated allergy).
+class DocAlert {
+  const DocAlert({required this.kind, required this.name, required this.text});
+  final String kind;
+  final String name;
+  final String text;
 }
