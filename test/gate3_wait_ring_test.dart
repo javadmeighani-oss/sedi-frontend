@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/widgets/gate3_wait_ring.dart';
 
 void main() {
-  testWidgets('R-174: the wait is an animated ring, never a text box, and it goes away', (tester) async {
+  testWidgets('R-176: the wait is an animated ring with no background, ~20% bigger, one short line under it, and it goes away', (tester) async {
     late BuildContext ctx;
     await tester.pumpWidget(MaterialApp(
       home: Scaffold(
@@ -13,18 +13,22 @@ void main() {
         }),
       ),
     ));
-    final ring = Gate3WaitRing.show(ctx, semanticsLabel: 'Sedi is reading it…');
+    final ring = Gate3WaitRing.show(ctx, semanticsLabel: 'Sedi is reading it…', caption: 'Sedi is checking it');
     expect(ring, isNotNull);
     await tester.pump();
     expect(find.byKey(const Key('gate3WaitRing')), findsOneWidget);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(tester.getSize(find.byKey(const Key('gate3WaitRing'))), const Size(82, 82)); // 68 * 1.2
+    expect(find.descendant(of: find.byKey(const Key('gate3WaitRing')), matching: find.byType(CustomPaint)), findsOneWidget);
+    expect(find.byType(DecoratedBox), findsNothing); // no white disc, no border, no shadow behind the ring
     expect(find.byType(SnackBar), findsNothing);
-    expect(find.text('Sedi is reading it…'), findsNothing); // the words are for screen readers only
+    expect(find.text('Sedi is checking it'), findsOneWidget); // one short line, not a box
     expect(find.bySemanticsLabel('Sedi is reading it…'), findsOneWidget);
+    await tester.pump(const Duration(milliseconds: 700)); // it keeps turning without errors
     ring!.hide();
     ring.hide(); // idempotent
     await tester.pump();
     expect(find.byKey(const Key('gate3WaitRing')), findsNothing);
+    expect(find.text('Sedi is checking it'), findsNothing);
   });
 
   testWidgets('the ring never blocks touches (the chat stays usable)', (tester) async {
