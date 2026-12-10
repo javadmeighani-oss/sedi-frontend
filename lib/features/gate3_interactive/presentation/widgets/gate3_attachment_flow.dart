@@ -10,6 +10,7 @@ import '../../../../core/network/api_response.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../gate3_localization.dart';
 import '../gate3_memory_l10n.dart';
+import 'gate3_document_card.dart';
 
 enum Gate3AttachmentSource { camera, gallery, file }
 
@@ -221,18 +222,11 @@ class Gate3AttachmentFlow {
                       color: AppTheme.textPrimary,
                     ),
                   ),
-                  if (analysis.isNotEmpty) ...[
+                  if (analysis.isNotEmpty || (item.analysis?.isLabCard ?? false)) ...[
                     const SizedBox(height: 10),
-                    Text(
-                      analysis,
-                      style: const TextStyle(
-                        fontSize: 14,
-                        height: 1.5,
-                        color: AppTheme.textPrimary,
-                      ),
-                    ),
+                    Gate3DocumentCard(analysis: item.analysis, analysisText: analysis, l10n: l10n),
                   ],
-                  if (findings.isNotEmpty) ...[
+                  if (findings.isNotEmpty && !(item.analysis?.isLabCard ?? false)) ...[
                     const SizedBox(height: 12),
                     Text(
                       l10n.attachFindings,

@@ -133,6 +133,29 @@ extension Gate3MemoryL10n on Gate3Localization {
       );
   String get attachResultTitle =>
       _p(en: 'I read your document', fa: 'مدرکت را خواندم', ar: 'قرأت وثيقتك');
+  String get docOutOfRange => _p(
+        en: 'Marked outside the printed range',
+        fa: 'خارج از محدودهٔ نوشته‌شده',
+        ar: 'خارج النطاق المكتوب',
+      );
+  String get docDirHigh => _p(en: 'High', fa: 'بالا', ar: 'مرتفع');
+  String get docDirLow => _p(en: 'Low', fa: 'پایین', ar: 'منخفض');
+  String get docTrendTitle => _p(
+        en: 'Compared with your earlier results',
+        fa: 'در مقایسه با نتیجه‌های قبلی خودت',
+        ar: 'مقارنةً بنتائجك السابقة',
+      );
+  String docTrendWord(String direction) {
+    switch (direction) {
+      case 'up':
+        return _p(en: 'higher', fa: 'بالاتر', ar: 'أعلى');
+      case 'down':
+        return _p(en: 'lower', fa: 'پایین‌تر', ar: 'أقل');
+      default:
+        return _p(en: 'about the same', fa: 'تقریباً یکسان', ar: 'مماثل تقريبًا');
+    }
+  }
+
   String get attachRemember => _p(
         en: 'Keep it in my memory',
         fa: 'در حافظه‌ام نگه دار',

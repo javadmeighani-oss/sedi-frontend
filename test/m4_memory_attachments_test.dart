@@ -1,9 +1,11 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sedi_app/core/memory/memory_attachment.dart';
 import 'package:sedi_app/core/memory/memory_overview.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/gate3_localization.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/gate3_memory_l10n.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/widgets/gate3_attachment_flow.dart';
+import 'package:sedi_app/features/gate3_interactive/presentation/widgets/gate3_document_card.dart';
 
 void main() {
   test('attachment metadata parses; bad payloads do not crash', () {
@@ -68,5 +70,90 @@ void main() {
       expect(l10n.memoryPageIntro.contains('سدی') || l10n.memoryPageIntro.contains('سدي'), isFalse);
     }
     expect(Gate3Localization('fa').attachTalkMessage('خلاصه'), contains('خلاصه'));
+  });
+
+  // ---- R-171 D2: the lab card -------------------------------------------------------------------------------------------------------------------
+  final labPayload = {
+    'id': 9,
+    'kind': 'document',
+    'status': 'ready',
+    'summary': 'x',
+    'analysis': {
+      'text': 'plain text',
+      'head': '3 test results were read, and 2 are marked out of range in the document.',
+      'flagged': [
+        {'name': 'LDL', 'value': '160', 'unit': 'mg/dL', 'flag': 'high', 'what': 'the bad cholesterol'},
+        {'name': 'Hemoglobin', 'value': '11.2', 'unit': 'g/dL', 'flag': 'low'},
+        {'name': 'bogus', 'value': '1', 'unit': '', 'flag': 'normal'},
+      ],
+      'trends': [
+        {'name': 'LDL', 'prev': '180', 'cur': '160', 'unit': 'mg/dL', 'direction': 'down'},
+        {'name': '', 'prev': '1', 'cur': '2', 'unit': '', 'direction': 'up'},
+      ],
+      'notes': ['Review these with your doctor.', '   '],
+      'modality': '',
+    },
+  };
+
+  test('the structured analysis parses, drops garbage and never crashes', () {
+    final a = MemoryAttachment.tryParse(labPayload)!.analysis!;
+    expect(a.isLabCard, isTrue);
+    expect(a.flagged.map((f) => f.name), ['LDL', 'Hemoglobin']);
+    expect(a.flagged.first.isHigh, isTrue);
+    expect(a.flagged.first.what, 'the bad cholesterol');
+    expect(a.flagged.last.what, isNull);
+    expect(a.trends.length, 1);
+    expect(a.notes, ['Review these with your doctor.']);
+    expect(DocumentAnalysis.tryParse('nope'), isNull);
+    expect(DocumentAnalysis.tryParse({'flagged': 'x', 'trends': 5})!.isLabCard, isFalse);
+    expect(MemoryAttachment.tryParse({'id': 1, 'kind': 'document', 'status': 'ready'})!.analysis, isNull);
+  });
+
+  for (final lang in ['fa', 'en', 'ar']) {
+    testWidgets('the lab card shows rows, chips, sentences, trends and notes ($lang)', (tester) async {
+      final l10n = Gate3Localization(lang);
+      final item = MemoryAttachment.tryParse(labPayload)!;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Gate3DocumentCard(analysis: item.analysis, analysisText: item.analysisText ?? '', l10n: l10n),
+          ),
+        ),
+      ));
+      expect(find.byKey(const ValueKey('docflag_LDL')), findsOneWidget);
+      expect(find.byKey(const ValueKey('docflag_Hemoglobin')), findsOneWidget);
+      expect(find.text(l10n.docDirHigh), findsOneWidget);
+      expect(find.text(l10n.docDirLow), findsOneWidget);
+      expect(find.text('the bad cholesterol'), findsOneWidget);
+      expect(find.byKey(const ValueKey('doctrend_LDL')), findsOneWidget);
+      expect(find.text('Review these with your doctor.'), findsOneWidget);
+      expect(find.text('plain text'), findsNothing);
+    });
+  }
+
+  testWidgets('a document that is not a lab sheet keeps the plain analysis text', (tester) async {
+    final item = MemoryAttachment.tryParse({
+      'id': 2,
+      'kind': 'document',
+      'status': 'ready',
+      'analysis': {'text': 'Your mammography report was read.', 'flagged': [], 'trends': [], 'notes': []},
+    })!;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: Gate3DocumentCard(analysis: item.analysis, analysisText: item.analysisText ?? '', l10n: Gate3Localization('en'))),
+    ));
+    expect(find.text('Your mammography report was read.'), findsOneWidget);
+  });
+
+  test('the lab card strings exist in fa/en/ar', () {
+    for (final lang in ['fa', 'en', 'ar']) {
+      final l10n = Gate3Localization(lang);
+      expect(l10n.docOutOfRange, isNotEmpty);
+      expect(l10n.docDirHigh, isNotEmpty);
+      expect(l10n.docDirLow, isNotEmpty);
+      expect(l10n.docTrendTitle, isNotEmpty);
+      for (final d in ['up', 'down', 'same']) {
+        expect(l10n.docTrendWord(d), isNotEmpty);
+      }
+    }
   });
 }
