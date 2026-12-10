@@ -156,4 +156,82 @@ void main() {
       }
     }
   });
+
+  // ---- R-171 D2b: the prescription card ---------------------------------------------------------------------------------------------------------
+  final rxPayload = {
+    'id': 11,
+    'kind': 'document',
+    'status': 'ready',
+    'analysis': {
+      'text': 'plain rx text',
+      'medications': [
+        {'name': 'Metformin', 'strength': '500 mg', 'form': 'tablet', 'frequency': 'twice a day', 'duration': '', 'state': 'tracked'},
+        {'name': 'Atorvastatin', 'strength': '20 mg', 'frequency': 'at night', 'state': 'new'},
+        {'name': '', 'strength': 'x'},
+      ],
+      'alerts': [
+        {'kind': 'duplicate', 'name': 'Metformin', 'text': 'Metformin appears more than once.'},
+        {'kind': 'allergy', 'name': 'Penicillin V', 'text': ''},
+      ],
+      'notes': ['Once you confirm, these are recorded.'],
+    },
+  };
+
+  test('the prescription analysis parses, drops garbage and detects its card', () {
+    final a = MemoryAttachment.tryParse(rxPayload)!.analysis!;
+    expect(a.isRxCard, isTrue);
+    expect(a.isLabCard, isFalse);
+    expect(a.meds.map((m) => m.name), ['Metformin', 'Atorvastatin']);
+    expect(a.meds.first.tracked, isTrue);
+    expect(a.meds.first.detail, '500 mg \u2022 tablet \u2022 twice a day');
+    expect(a.alerts.length, 1);
+    final plain = DocumentAnalysis.tryParse({'medications': [{'name': 'Aspirin'}]})!;
+    expect(plain.isRxCard, isFalse); // a bare name list keeps the plain text
+  });
+
+  for (final lang in ['fa', 'en', 'ar']) {
+    testWidgets('the prescription card shows medicines, tracked chip, warning and note ($lang)', (tester) async {
+      final l10n = Gate3Localization(lang);
+      final item = MemoryAttachment.tryParse(rxPayload)!;
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SingleChildScrollView(
+            child: Gate3DocumentCard(analysis: item.analysis, analysisText: item.analysisText ?? '', l10n: l10n),
+          ),
+        ),
+      ));
+      expect(find.text(l10n.docRxTitle), findsOneWidget);
+      expect(find.byKey(const ValueKey('docmed_0')), findsOneWidget);
+      expect(find.byKey(const ValueKey('docmed_1')), findsOneWidget);
+      expect(find.text(l10n.docRxTracked), findsOneWidget);
+      expect(find.text('Metformin appears more than once.'), findsOneWidget);
+      expect(find.text('Once you confirm, these are recorded.'), findsOneWidget);
+      expect(find.text('plain rx text'), findsNothing);
+    });
+  }
+
+  testWidgets('the same medicine printed twice gives two rows with distinct keys (no duplicate-key crash)', (tester) async {
+    final item = MemoryAttachment.tryParse({
+      'id': 12,
+      'kind': 'document',
+      'status': 'ready',
+      'analysis': {
+        'medications': [
+          {'name': 'Metformin', 'strength': '500 mg', 'state': 'new'},
+          {'name': 'Metformin', 'strength': '500 mg', 'state': 'new'},
+        ],
+        'alerts': [
+          {'kind': 'duplicate', 'name': 'Metformin', 'text': 'listed twice'},
+          {'kind': 'duplicate', 'name': 'Metformin', 'text': 'listed twice again'},
+        ],
+      },
+    })!;
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(body: SingleChildScrollView(child: Gate3DocumentCard(analysis: item.analysis, analysisText: '', l10n: Gate3Localization('en')))),
+    ));
+    expect(find.byKey(const ValueKey('docmed_0')), findsOneWidget);
+    expect(find.byKey(const ValueKey('docmed_1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('docalert_1')), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 }

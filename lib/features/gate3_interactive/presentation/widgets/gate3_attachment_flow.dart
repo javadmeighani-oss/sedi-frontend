@@ -222,7 +222,7 @@ class Gate3AttachmentFlow {
                       color: AppTheme.textPrimary,
                     ),
                   ),
-                  if (analysis.isNotEmpty || (item.analysis?.isLabCard ?? false)) ...[
+                  if (analysis.isNotEmpty || (item.analysis?.isLabCard ?? false) || (item.analysis?.isRxCard ?? false)) ...[
                     const SizedBox(height: 10),
                     Gate3DocumentCard(analysis: item.analysis, analysisText: analysis, l10n: l10n),
                   ],
