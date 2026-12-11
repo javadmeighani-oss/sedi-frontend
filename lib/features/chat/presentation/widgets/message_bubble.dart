@@ -1,5 +1,5 @@
 import 'sedi_listen_pill.dart';
-import 'user_voice_bar.dart';
+import 'voice_bubbles.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/locale/sedi_locale_controller.dart';
@@ -39,6 +39,17 @@ class MessageBubble extends StatefulWidget {
 
   /// R-185 V1d: the voice message this USER bubble came from - its small player shows while the sound is kept.
   final int? voiceAttachmentId;
+
+  /// R-184 am.6: Sedi's reply as a VOICE bubble (its words closed until the user opens them) - the stored turn that is spoken.
+  final int? voiceTurnId;
+
+  /// R-184 am.6: the user's voice message: the message id (the player key), the recording still on the phone, its length text and the state
+  /// of its words (being read / could not be read).
+  final String? messageLocalId;
+  final String? voiceLocalPath;
+  final String? voiceLabel;
+  final bool voiceTranscribing;
+  final bool voiceFailed;
 
   /// How a link is opened (tests replace it; the app uses the external browser).
   static Future<bool> Function(Uri uri) linkOpener = (uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -102,6 +113,12 @@ class MessageBubble extends StatefulWidget {
     this.links = const <ChatLink>[],
     this.turnId,
     this.voiceAttachmentId,
+    this.voiceTurnId,
+    this.messageLocalId,
+    this.voiceLocalPath,
+    this.voiceLabel,
+    this.voiceTranscribing = false,
+    this.voiceFailed = false,
   });
 
   @override
@@ -111,8 +128,12 @@ class MessageBubble extends StatefulWidget {
 class _MessageBubbleState extends State<MessageBubble> {
   bool _expanded = false;
 
+  bool get _isUserVoice => !widget.isSedi && (widget.voiceLocalPath != null || widget.voiceAttachmentId != null || widget.voiceTranscribing || widget.voiceFailed);
+
+  bool get _isSediVoice => widget.isSedi && !widget.showTyping && widget.voiceTurnId != null;
+
   bool get _canCollapseUserMessage {
-    if (widget.isSedi || widget.showTyping) return false;
+    if (widget.isSedi || widget.showTyping || _isUserVoice) return false;
     return widget.message.split('\n').length > 2 || widget.message.length > 120;
   }
 
@@ -138,7 +159,7 @@ class _MessageBubbleState extends State<MessageBubble> {
             : DoctorListSplit.of(widget.message, [for (final d in inBubble) d.doctorName]);
 
     final label = widget.typingLabel;
-    final text = widget.showTyping
+    final Widget plainText = widget.showTyping
         ? (label == null || label.isEmpty
             ? const _TypingDots()
             // D-563 (Javad): the dots belong to the text - right after its LAST word, also when the text wraps to a second line
@@ -176,6 +197,29 @@ class _MessageBubbleState extends State<MessageBubble> {
             ),
           );
 
+    // R-184 am.6: a voice bubble shows the player and keeps the words closed behind a «text» chip.
+    final Widget text = _isSediVoice
+        ? SediVoiceBody(turnId: widget.voiceTurnId!, message: widget.message, textDirection: textDirection)
+        : _isUserVoice
+            ? UserVoiceBody(
+                localId: widget.messageLocalId ?? 'voice',
+                text: widget.message,
+                textDirection: textDirection,
+                localPath: widget.voiceLocalPath,
+                attachmentId: widget.voiceAttachmentId,
+                label: widget.voiceLabel,
+                transcribing: widget.voiceTranscribing,
+                failed: widget.voiceFailed,
+                onRetry: widget.onRetry,
+                textStyle: TextStyle(
+                  color: MessageBubble.userTextColor,
+                  fontSize: MessageBubble._fontSize,
+                  height: MessageBubble._lineHeight,
+                  fontWeight: FontWeight.w600,
+                ),
+              )
+            : plainText;
+
     final column = Column(
       crossAxisAlignment:
           widget.isSedi ? CrossAxisAlignment.start : CrossAxisAlignment.stretch,
@@ -198,9 +242,8 @@ class _MessageBubbleState extends State<MessageBubble> {
             ),
           ),
         ],
-        if (widget.isSedi && !widget.showTyping && widget.turnId != null) SediListenPill(turnId: widget.turnId!),
-        if (!widget.isSedi && widget.voiceAttachmentId != null) UserVoiceBar(attachmentId: widget.voiceAttachmentId!),
-        if (widget.isFailed && widget.onRetry != null) ...[
+        if (widget.isSedi && !widget.showTyping && widget.turnId != null && !_isSediVoice) SediListenPill(turnId: widget.turnId!),
+        if (widget.isFailed && widget.onRetry != null && !widget.voiceFailed) ...[
           const SizedBox(height: 6),
           GestureDetector(
             onTap: widget.onRetry,

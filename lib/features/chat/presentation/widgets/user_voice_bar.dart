@@ -19,7 +19,7 @@ class UserVoiceBar extends StatefulWidget {
 
   static final Map<int, bool> _keptCache = <int, bool>{};
 
-  static Future<bool> _defaultKept(int id) async {
+  static Future<bool> defaultKept(int id) async {
     final cached = _keptCache[id];
     if (cached != null) return cached;
     try {
@@ -42,7 +42,7 @@ class _UserVoiceBarState extends State<UserVoiceBar> {
   @override
   void initState() {
     super.initState();
-    (widget._audioKept ?? UserVoiceBar._defaultKept)(widget.attachmentId).then((kept) {
+    (widget._audioKept ?? UserVoiceBar.defaultKept)(widget.attachmentId).then((kept) {
       if (mounted && kept) setState(() => _kept = true);
     });
   }

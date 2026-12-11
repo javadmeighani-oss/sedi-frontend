@@ -1,5 +1,7 @@
 import '../../../../core/memory/memory_attachments_service.dart';
+import '../../../../core/voice/voice_player_controller.dart';
 import '../../../../core/voice/voice_reply_setting.dart';
+import '../../../../core/voice/voice_words.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
@@ -99,6 +101,8 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _controller = ChatController();
+    _controller.voiceLinkHook = _linkVoiceTurn; // R-184 am.6
+    VoicePlayerController.instance.addListener(_onVoicePlayerChanged); // R-184 am.5: the sphere speaks while her voice plays
     VoiceReplySetting.instance.load(); // R-184 am.3: the «Sedi replies with voice» switch (server copy + local copy)
     _controller.addListener(_onControllerChanged);
     _controller.addListener(_scrollToBottomOnNewMessage);
@@ -216,6 +220,7 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
 
   @override
   void dispose() {
+    VoicePlayerController.instance.removeListener(_onVoicePlayerChanged);
     WidgetsBinding.instance.removeObserver(this);
     _inboxRefreshSub?.cancel();
     _draftSub?.cancel();
@@ -332,15 +337,10 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
     return true;
   }
 
-  VoiceDraft? _pendingVoice;
-
-  /// R-185 V1d: the text just sent came from a voice message -> the stored turn points at it and the bubble shows its player.
-  Future<void> _linkPendingVoice(VoiceDraft voice, String sent) async {
-    try {
-      final done = await MemoryAttachmentsService().linkTurn(voice.attachmentId, message: sent);
-      if (!mounted) return;
-      if (done.ok && done.data == true) _controller.attachVoiceToUserMessage(sent, voice.attachmentId);
-    } catch (_) {} // fail-open: the chat never depends on the link
+  /// R-185 V1d / R-184 am.6: the sent text came from a voice message -> the stored turn points at it (its sound plays from the bubble while the
+  /// server keeps it). Fail-open: the chat never depends on the link.
+  Future<void> _linkVoiceTurn(int attachmentId, String sent) async {
+    await MemoryAttachmentsService().linkTurn(attachmentId, message: sent);
   }
 
   void _handleSendText(String text) {
@@ -352,13 +352,7 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
       _controller.replaceUserMessage(editingId, text);
       return;
     }
-    // The draft is taken (and cleared) HERE, before the send is awaited: a second recording made while this request is pending must not be
-    // linked to this text, and unrelated text sent meanwhile must not lose it (Codex round 2).
-    final pending = _pendingVoice;
-    _pendingVoice = null;
-    final voiceToLink = pending != null && VoiceDraft.sameWords(pending.text, text) ? pending : null; // else: something else was written
-    final sending = _controller.sendUserMessage(text);
-    if (voiceToLink != null) sending.whenComplete(() => _linkPendingVoice(voiceToLink, text.trim()));
+    _controller.sendUserMessage(text);
   }
 
   /// Start editing a sent user message: its text goes into the composer and
@@ -381,8 +375,17 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
     });
   }
 
+  bool _voicePlaying = false;
+
+  void _onVoicePlayerChanged() {
+    final player = VoicePlayerController.instance;
+    final key = player.activeKey;
+    final playing = key != null && player.stateOf(key) == VoicePlayState.playing;
+    if (playing != _voicePlaying && mounted) setState(() => _voicePlaying = playing);
+  }
+
   Gate3InteractionState _orbState() {
-    if (_controller.isSpeaking) return Gate3InteractionState.speaking;
+    if (_controller.isSpeaking || _voicePlaying) return Gate3InteractionState.speaking;
     if (_controller.isThinking) return Gate3InteractionState.thinking;
     if (_controller.isRecording || _composerListening) {
       return Gate3InteractionState.listening;
@@ -571,6 +574,7 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
                                     });
                                   },
                                   onStopRecordingAndSend: () {
+                                    final recordedLabel = _controller.recordingTimeFormatted; // read before the recorder stops
                                     _controller
                                         .stopVoiceRecording()
                                         .then((path) async {
@@ -582,17 +586,16 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
                                       setState(
                                           () => _composerListening = false);
                                       if (path == null) return;
-                                      // R-021 / M4: the recording becomes TEXT in the composer (never auto-sent).
-                                      final draft =
-                                          await _attachmentFlow.transcribeVoice(
-                                              context, presentationLang, path);
-                                      if (!mounted || draft == null) return;
-                                      final text = draft.text;
-                                      _pendingVoice = draft; // R-185 V1d: linked to the chat turn once the user sends it
-                                      setState(() {
-                                        _composerDraftSeed = text;
-                                        _composerDraftToken++;
-                                      });
+                                      // R-184 am.6: the recording goes to the chat AT ONCE as a voice message; its words are read in the
+                                      // background and then sent to Sedi on their own (the pencil corrects them).
+                                      _controller.sendVoiceMessage(
+                                        path: path,
+                                        label: recordedLabel,
+                                        transcribe: () async {
+                                          final draft = await _attachmentFlow.transcribeVoice(context, presentationLang, path, inBubble: true);
+                                          return draft == null ? null : VoiceWords(text: draft.text, attachmentId: draft.attachmentId);
+                                        },
+                                      );
                                     });
                                   },
                                   isRecording: _controller.isRecording,
@@ -751,6 +754,12 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
           links: msg.isSedi ? msg.links : const <ChatLink>[],
           turnId: msg.isSedi ? msg.turnId : null,
           voiceAttachmentId: msg.isUser ? msg.voiceAttachmentId : null,
+          voiceTurnId: msg.isSedi ? msg.voiceTurnId : null,
+          messageLocalId: msg.localId,
+          voiceLocalPath: msg.isUser ? msg.voiceLocalPath : null,
+          voiceLabel: msg.isUser ? msg.voiceLabel : null,
+          voiceTranscribing: msg.isUser && msg.voicePhase == ChatVoicePhase.transcribing,
+          voiceFailed: msg.isUser && msg.voicePhase == ChatVoicePhase.failed,
           replies: showReplies ? _controller.quickReplies : const <String>[],
           onReply: showReplies ? (reply) => _controller.sendUserMessage(reply) : null,
           isFailed: msg.isUser && msg.status == ChatMessageStatus.failed,
