@@ -493,6 +493,16 @@ void main() {
   });
 
   group('R-184 am.6: the chat controller', () {
+    test('words that arrive after the controller is disposed are never sent (Codex P2)', () async {
+      final controller = ChatController();
+      final gate = Completer<VoiceWords?>();
+      final sending = controller.sendVoiceMessage(path: '/data/rec.m4a', label: '0:03', transcribe: () => gate.future);
+      controller.dispose();
+      gate.complete(const VoiceWords(text: 'سلام', attachmentId: 9));
+      await sending; // returns quietly: no send, no notification on a disposed controller
+      expect(controller.messages.single.text, '');
+    });
+
     test('Sedi answering with voice puts her whole reply in ONE voice bubble and starts her voice', () {
       final controller = ChatController();
       final spoken = <int>[];

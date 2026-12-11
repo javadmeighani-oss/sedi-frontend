@@ -165,6 +165,7 @@ class Gate3AttachmentFlow {
     final l10n = Gate3Localization(lang);
     final messenger = ScaffoldMessenger.of(context);
     final ring = inBubble ? null : Gate3WaitRing.show(context, semanticsLabel: l10n.voiceTranscribing, caption: l10n.waitCaption); // R-174: ring, not a text box
+    if (inBubble) VoiceLocalRecordings.keep(path); // registered BEFORE any waiting: a logout during the upload still deletes this recording (Codex P2)
     try {
       final bytes = await File(path).readAsBytes();
       final up = await _service.upload(
@@ -185,9 +186,7 @@ class Gate3AttachmentFlow {
         try {
           File(path).delete();
         } catch (_) {}
-      } else {
-        VoiceLocalRecordings.keep(path); // the bubble plays it; it is deleted when the session ends
-      }
+      } // in a bubble the recording stays (already registered above): the bubble plays it; it is deleted when the session ends
       if (!done.ok || text.isEmpty) {
         if (!inBubble) _toast(messenger, l10n.voiceFailed);
         return null;

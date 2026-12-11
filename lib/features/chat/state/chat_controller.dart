@@ -373,9 +373,8 @@ class ChatController extends ChangeNotifier {
       messages[reuse] = messages[reuse].copyWith(text: trimmed, status: ChatMessageStatus.sending, voicePhase: ChatVoicePhase.none);
     } else {
       messages.add(
-        ChatMessage(
+        ChatMessage.user(
           text: trimmed,
-          role: ChatRole.user,
           localId: localId,
           status: ChatMessageStatus.sending,
           createdAt: createdAt,
@@ -748,6 +747,7 @@ class ChatController extends ChangeNotifier {
     } catch (_) {
       words = null;
     }
+    if (_disposed) return; // the chat was left (or the account logged out) while the words were being read: nothing is sent, nothing notified
     final idx = messages.indexWhere((m) => m.localId == localId);
     if (idx < 0) return;
     if (words == null || words.text.trim().isEmpty) {
@@ -758,6 +758,7 @@ class ChatController extends ChangeNotifier {
     messages[idx] = messages[idx].copyWith(voiceAttachmentId: words.attachmentId);
     _voiceRetry.remove(localId);
     await sendUserMessage(words.text, reuseLocalId: localId);
+    if (_disposed) return;
     final link = voiceLinkHook;
     if (link != null) {
       try {
@@ -921,8 +922,12 @@ class ChatController extends ChangeNotifier {
 
   ChatMessage? get lastMessage => messages.isEmpty ? null : messages.last;
 
+  bool _disposed = false; // R-184 am.6 (Codex P2): a voice message still being read must not send anything after the page is gone
+
   @override
   void dispose() {
+    _disposed = true;
+    _voiceRetry.clear();
     _bubbleEpoch++; // R-166 (Codex P2): a pending next bubble must not run on a disposed controller
     _followParts = const <String>[];
     _revealPacer?.cancel();

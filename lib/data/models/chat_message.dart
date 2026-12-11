@@ -70,6 +70,9 @@ class ChatMessage {
     String? localId,
     ChatMessageStatus status = ChatMessageStatus.sending,
     DateTime? createdAt,
+    int? voiceAttachmentId,
+    String? voiceLocalPath,
+    String? voiceLabel,
   }) {
     return ChatMessage(
       localId: localId,
@@ -77,6 +80,9 @@ class ChatMessage {
       role: ChatRole.user,
       status: status,
       createdAt: createdAt,
+      voiceAttachmentId: voiceAttachmentId,
+      voiceLocalPath: voiceLocalPath,
+      voiceLabel: voiceLabel,
     );
   }
 
