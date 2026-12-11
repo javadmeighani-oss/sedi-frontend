@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_theme.dart';
 
-/// R-174 / R-176 (Javad, phone tests): while a photo / file / voice note is uploaded and read, the wait is an ANIMATED CIRCLE - no background
+/// R-174 / R-176 / R-179 (Javad, phone tests): while a photo / file / voice note is uploaded and read, the wait is an ANIMATED CIRCLE - no background
 /// disc, no box - with one short line under it («صدی در حال بررسی است») so the user clearly sees Sedi is analysing.
 ///
 /// It lives in the root overlay, ignores touches (the chat stays usable) and is removed with [hide] - always call it in a `finally`.
@@ -106,7 +106,8 @@ class _Gate3WaitRingViewState extends State<Gate3WaitRingView>
   }
 }
 
-/// A breathing halo, a long gradient arc turning one way and a short light arc turning the other way - no background behind it.
+/// R-179 (Javad, phone test 5): the ring is two COMETS - a tapered arc that is fine and transparent at the tail and full at the head, ending in a soft
+/// glowing head (no blunt cut, no round blob) - over a faint still track. Nothing behind it: no halo disc, no fill.
 class _RingPainter extends CustomPainter {
   _RingPainter(this.t);
 
@@ -118,64 +119,73 @@ class _RingPainter extends CustomPainter {
     final r = size.width / 2;
     final breath = 0.5 + 0.5 * math.sin(t * 2 * math.pi);
 
-    final haloRadius = r * (0.86 + 0.10 * breath);
+    // the faint still track the comets run on
     canvas.drawCircle(
       c,
-      haloRadius,
-      Paint()
-        ..shader = RadialGradient(colors: [
-          AppTheme.pistachioGreen.withOpacity(0.0),
-          AppTheme.pistachioGreen.withOpacity(0.10 + 0.14 * breath),
-        ], stops: const [
-          0.55,
-          1.0
-        ]).createShader(Rect.fromCircle(center: c, radius: haloRadius)),
-    );
-
-    final outer = Rect.fromCircle(center: c, radius: r * 0.72);
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(t * 2 * math.pi);
-    canvas.translate(-c.dx, -c.dy);
-    canvas.drawArc(
-      outer,
-      0,
-      math.pi * 1.55,
-      false,
+      r * 0.72,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 5.5
-        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 2.2
+        ..color = AppTheme.pistachioGreen.withOpacity(0.16),
+    );
+
+    _comet(canvas, c, r * 0.72, math.pi * 1.5, 6.4, t * 2 * math.pi,
+        AppTheme.gate2ButtonOlive, breath);
+    _comet(canvas, c, r * 0.46, math.pi * 0.9, 3.8, -t * 2 * math.pi * 2,
+        AppTheme.pistachioGreen, breath); // a whole number of turns per cycle, so the loop restart never jumps
+  }
+
+  /// One tapered arc: width grows from 0 at the tail to [maxWidth] at the head as ONE filled shape (no segments, no seams), a sweep gradient fades the
+  /// tail out, and the head is closed by a round cap plus a soft glow.
+  void _comet(Canvas canvas, Offset c, double radius, double sweep, double maxWidth, double rotation, Color head, double breath) {
+    const steps = 72;
+    final outer = <Offset>[];
+    final inner = <Offset>[];
+    for (var i = 0; i <= steps; i++) {
+      final f = i / steps;
+      final a = sweep * f;
+      final w = maxWidth * math.pow(f, 1.15).toDouble() / 2;
+      outer.add(Offset(c.dx + (radius + w) * math.cos(a), c.dy + (radius + w) * math.sin(a)));
+      inner.add(Offset(c.dx + (radius - w) * math.cos(a), c.dy + (radius - w) * math.sin(a)));
+    }
+    final path = Path()..moveTo(outer.first.dx, outer.first.dy);
+    for (final p in outer.skip(1)) {
+      path.lineTo(p.dx, p.dy);
+    }
+    for (final p in inner.reversed) {
+      path.lineTo(p.dx, p.dy);
+    }
+    path.close();
+    final tip = Offset(c.dx + radius * math.cos(sweep), c.dy + radius * math.sin(sweep));
+    path.addOval(Rect.fromCircle(center: tip, radius: maxWidth / 2));
+
+    final rect = Rect.fromCircle(center: c, radius: radius + maxWidth);
+    canvas.save();
+    canvas.translate(c.dx, c.dy);
+    canvas.rotate(rotation);
+    canvas.translate(-c.dx, -c.dy);
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.fill
+        ..isAntiAlias = true
         ..shader = SweepGradient(
           startAngle: 0,
-          endAngle: math.pi * 1.55,
+          endAngle: sweep + 0.05,
           colors: [
-            AppTheme.pistachioGreen.withOpacity(0.15),
-            AppTheme.pistachioGreen,
-            AppTheme.gate2ButtonOlive
+            AppTheme.pistachioGreen.withOpacity(0.0),
+            AppTheme.pistachioGreen.withOpacity(0.55),
+            head,
           ],
-        ).createShader(outer),
+          stops: const [0.0, 0.55, 1.0],
+        ).createShader(rect),
     );
-    canvas.restore();
-
-    final inner = Rect.fromCircle(center: c, radius: r * 0.46);
-    canvas.save();
-    canvas.translate(c.dx, c.dy);
-    canvas.rotate(-t *
-        2 *
-        math.pi *
-        2); // Codex P3, PR 64: a whole number of turns per cycle, so the loop restart never jumps
-    canvas.translate(-c.dx, -c.dy);
-    canvas.drawArc(
-      inner,
-      0,
-      math.pi * 0.85,
-      false,
+    canvas.drawCircle(
+      tip,
+      maxWidth * (0.85 + 0.25 * breath),
       Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 3.4
-        ..strokeCap = StrokeCap.round
-        ..color = AppTheme.pistachioGreen.withOpacity(0.55 + 0.35 * breath),
+        ..color = head.withOpacity(0.20 + 0.16 * breath)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
     );
     canvas.restore();
   }
