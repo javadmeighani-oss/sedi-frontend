@@ -18,6 +18,7 @@ class VoiceReplySetting extends ChangeNotifier {
   bool _enabled = false;
   bool _speakAvailable = false;
   bool _loaded = false;
+  int _session = 0; // bumped when the login session ends: answers that belong to an ended session are dropped
   bool _dirty = false; // the user's choice could not be stored on the server yet (no consent / offline): it must not be overwritten
 
   bool get enabled => _enabled;
@@ -28,22 +29,27 @@ class VoiceReplySetting extends ChangeNotifier {
 
   /// Reads the local copy at once, then the server's value. Safe to call again (e.g. after login).
   Future<void> load() async {
+    final session = _session;
     try {
       final prefs = await SharedPreferences.getInstance();
       _enabled = prefs.getBool(_pref) ?? _enabled;
       _dirty = prefs.getBool(_dirtyPref) ?? _dirty;
     } catch (_) {}
+    if (session != _session) return;
     notifyListeners();
     final remote = await _service.getSettings();
+    if (session != _session) return; // logout while the request was away: it belongs to the previous account
     if (remote != null) {
       _speakAvailable = remote.speakAvailable;
       if (_dirty && remote.replyWithVoice != _enabled) {
         final saved = await _service.saveSettings(_enabled); // try again; the local choice wins until the server has it
+        if (session != _session) return;
         if (saved != null) await _setDirty(false);
       } else {
         _enabled = remote.replyWithVoice;
         await _setDirty(false);
       }
+      if (session != _session) return;
       await _remember();
     }
     _loaded = true;
@@ -51,11 +57,13 @@ class VoiceReplySetting extends ChangeNotifier {
   }
 
   Future<void> set(bool value) async {
+    final session = _session;
     _enabled = value;
     notifyListeners();
     await _remember();
     await _setDirty(true);
     final saved = await _service.saveSettings(value);
+    if (session != _session) return;
     if (saved != null) {
       _speakAvailable = saved.speakAvailable;
       await _setDirty(false);
@@ -73,6 +81,7 @@ class VoiceReplySetting extends ChangeNotifier {
 
   /// The login session ended: the next account starts from the default (OFF) and loads its own value.
   Future<void> resetForNewSession() async {
+    _session++;
     _enabled = false;
     _speakAvailable = false;
     _loaded = false;

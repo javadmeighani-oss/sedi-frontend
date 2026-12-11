@@ -335,10 +335,7 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
   VoiceDraft? _pendingVoice;
 
   /// R-185 V1d: the text just sent came from a voice message -> the stored turn points at it and the bubble shows its player.
-  Future<void> _linkPendingVoice(String sent) async {
-    final voice = _pendingVoice;
-    if (voice == null) return;
-    _pendingVoice = null;
+  Future<void> _linkPendingVoice(VoiceDraft voice, String sent) async {
     try {
       final done = await MemoryAttachmentsService().linkTurn(voice.attachmentId, message: sent);
       if (!mounted) return;
@@ -355,11 +352,13 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
       _controller.replaceUserMessage(editingId, text);
       return;
     }
+    // The draft is taken (and cleared) HERE, before the send is awaited: a second recording made while this request is pending must not be
+    // linked to this text, and unrelated text sent meanwhile must not lose it (Codex round 2).
     final pending = _pendingVoice;
-    final fromVoice = pending != null && VoiceDraft.sameWords(pending.text, text);
-    if (pending != null && !fromVoice) _pendingVoice = null; // something else was written: the voice is not linked to it
+    _pendingVoice = null;
+    final voiceToLink = pending != null && VoiceDraft.sameWords(pending.text, text) ? pending : null; // else: something else was written
     final sending = _controller.sendUserMessage(text);
-    if (fromVoice) sending.whenComplete(() => _linkPendingVoice(text.trim()));
+    if (voiceToLink != null) sending.whenComplete(() => _linkPendingVoice(voiceToLink, text.trim()));
   }
 
   /// Start editing a sent user message: its text goes into the composer and

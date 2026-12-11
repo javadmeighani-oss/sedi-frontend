@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sedi_app/core/memory/memory_attachment.dart';
 import 'package:sedi_app/core/voice/voice_audio_engine.dart';
 import 'package:sedi_app/core/voice/voice_player_controller.dart';
@@ -101,6 +102,20 @@ void main() {
     expect(sedi.map((m) => m.text), ['اول', 'دوم', 'عالی']);
     expect(sedi.map((m) => m.turnId), [null, 7, 8]);
     expect(msgs.where((m) => m.isUser).every((m) => m.turnId == null), isTrue);
+  });
+
+  test('a settings answer that arrives AFTER logout is dropped: the next account does not inherit it (Codex round 2)', () async {
+    SharedPreferences.setMockInitialValues({});
+    final gate = Completer<VoiceSettings?>();
+    final setting = VoiceReplySetting(service: _SettingsService(gate.future));
+    final loading = setting.load();
+    await Future<void>.delayed(Duration.zero);
+    await setting.resetForNewSession(); // logout while the request is away
+    gate.complete(const VoiceSettings(replyWithVoice: true, speakAvailable: true));
+    await loading;
+    expect(setting.enabled, isFalse);
+    expect(setting.speakAvailable, isFalse);
+    expect((await SharedPreferences.getInstance()).getBool('sedi_voice_reply_on'), isNull);
   });
 
   testWidgets('live: the pill id lands on the LAST bubble once the reply is spoken, and the switch decides the auto-play', (tester) async {
@@ -328,4 +343,12 @@ class _ScriptedService extends VoiceService {
 
   @override
   Future<VoiceBytes> speak(int turnId) => script(turnId);
+}
+
+class _SettingsService extends VoiceService {
+  _SettingsService(this.answer);
+  final Future<VoiceSettings?> answer;
+
+  @override
+  Future<VoiceSettings?> getSettings() => answer;
 }
