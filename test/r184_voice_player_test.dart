@@ -5,15 +5,19 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:sedi_app/core/memory/memory_attachment.dart';
 import 'package:sedi_app/core/voice/voice_audio_engine.dart';
 import 'package:sedi_app/core/voice/voice_player_controller.dart';
 import 'package:sedi_app/core/voice/voice_reply_setting.dart';
 import 'package:sedi_app/core/voice/voice_service.dart';
 import 'package:sedi_app/data/dto/chat/chat_send_response.dart';
 import 'package:sedi_app/data/dto/history_response.dart';
+import 'package:sedi_app/data/models/chat_message.dart';
 import 'package:sedi_app/features/chat/presentation/widgets/message_bubble.dart';
 import 'package:sedi_app/features/chat/presentation/widgets/sedi_listen_pill.dart';
+import 'package:sedi_app/features/chat/presentation/widgets/user_voice_bar.dart';
 import 'package:sedi_app/features/chat/state/chat_controller.dart';
+import 'package:sedi_app/features/gate3_interactive/presentation/widgets/gate3_attachment_flow.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/widgets/gate3_voice_reply_switch.dart';
 
 class _FakeEngine implements VoiceAudioEngine {
@@ -219,4 +223,109 @@ void main() {
     expect(find.byType(Switch), findsOneWidget);
     expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
   });
+
+  // ------------------------------------------------------------------ R-185 V1d: the user's own voice message
+  test('history: the voice a user turn came from rides on the user bubble', () {
+    final history = HistoryResponse.fromJson({
+      'group': 'day',
+      'current_group_key': 'd1',
+      'items': [
+        {
+          'key': 'd1',
+          'turns': [
+            {'id': 3, 'created_at': '2026-12-11T09:00:00', 'user_message': 'سردرد دارم', 'sedi_response': 'بگو', 'voice': {'attachment_id': 77}},
+            {'id': 4, 'created_at': '2026-12-11T09:05:00', 'user_message': 'نوشتم', 'sedi_response': 'باشه'},
+          ],
+        },
+      ],
+    });
+    final users = currentDayMessagesFromHistory(history).where((m) => m.isUser).toList();
+    expect(users.map((m) => m.voiceAttachmentId), [77, null]);
+  });
+
+  test('the controller puts the voice on the matching user bubble only', () {
+    final c = ChatController();
+    c.messages.addAll([
+      ChatMessage.user(text: 'سردرد دارم'),
+      ChatMessage.user(text: 'چیز دیگری'),
+    ]);
+    c.attachVoiceToUserMessage('سردرد دارم', 9);
+    expect(c.messages.map((m) => m.voiceAttachmentId), [9, null]);
+    c.attachVoiceToUserMessage('بی‌ربط', 10);
+    expect(c.messages.map((m) => m.voiceAttachmentId), [9, null]);
+    c.dispose();
+  });
+
+  test('a corrected text is still the same voice; a different text is not', () {
+    expect(VoiceDraft.sameWords('امروز از صبح سردرد دارم', 'امروز از صبح سردرد شدید دارم'), isTrue);
+    expect(VoiceDraft.sameWords('امروز از صبح سردرد دارم', 'برنامه ورزشی بساز'), isFalse);
+    expect(VoiceDraft.sameWords('', 'سلام'), isFalse);
+  });
+
+  test('the attachment meta tells whether the sound is still kept', () {
+    expect(MemoryAttachment.tryParse({'id': 1, 'kind': 'audio', 'status': 'ready', 'audio_available': true})!.audioAvailable, isTrue);
+    expect(MemoryAttachment.tryParse({'id': 1, 'kind': 'audio', 'status': 'ready', 'audio_available': false})!.audioAvailable, isFalse);
+    expect(MemoryAttachment.tryParse({'id': 2, 'kind': 'document', 'status': 'ready'})!.audioAvailable, isNull);
+  });
+
+  testWidgets('the user voice bar shows only while the sound is kept, and plays at the same speed', (tester) async {
+    final engine = _FakeEngine();
+    final p = VoicePlayerController(service: _FakeService(), engine: engine, persistSpeed: false);
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: UserVoiceBar(attachmentId: 5, player: p, audioKept: (id) async => false))));
+    await tester.pump();
+    expect(find.byIcon(Icons.play_arrow_rounded), findsNothing); // the words stay in the bubble, nothing else is shown
+
+    await tester.pumpWidget(MaterialApp(home: Scaffold(body: UserVoiceBar(key: const ValueKey('kept'), attachmentId: 6, player: p, audioKept: (id) async => true))));
+    await tester.pump();
+    expect(find.byIcon(Icons.play_arrow_rounded), findsOneWidget);
+  });
+
+  // ------------------------------------------------------------------ Codex P2 fixes on FE #66
+  test('a slow request of an earlier tap never plays after a newer tap of the same reply', () async {
+    final first = Completer<VoiceBytes>();
+    var calls = 0;
+    final service = _ScriptedService((turn) {
+      calls++;
+      return calls == 1 ? first.future : Future.value(VoiceBytes.ok(Uint8List.fromList([9])));
+    });
+    final engine = _FakeEngine();
+    final p = VoicePlayerController(service: service, engine: engine, persistSpeed: false);
+    unawaited(p.toggleTurn(1)); // A, still loading
+    await p.toggleTurn(2); // B
+    await p.toggleTurn(1); // A again - the second request answers first
+    first.complete(VoiceBytes.ok(Uint8List.fromList([1]))); // the old A request answers late
+    await Future<void>.delayed(Duration.zero);
+    expect(engine.played.where((n) => n == 'turn-1').length, 1); // played ONCE, by the newest tap
+  });
+
+  test('the session ending stops the voice and forgets the cached audio', () async {
+    final service = _FakeService();
+    final engine = _FakeEngine();
+    final p = VoicePlayerController(service: service, engine: engine, persistSpeed: false);
+    await p.toggleTurn(1);
+    await p.stop();
+    expect(p.stateOf(VoicePlayerController.turnKey(1)), VoicePlayState.idle);
+  });
+
+  testWidgets('a reply that is still being revealed gets its pill when the reveal ends, not on an earlier bubble', (tester) async {
+    final controller = ChatController();
+    controller.messages.add(ChatMessage.assistant(text: 'پیام قبلی'));
+    controller.revealSediMessageForTest('یک پاسخ نسبتاً بلند که کلمه به کلمه نشان داده می‌شود و باید تمام شود', turnId: 77);
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(controller.messages.first.turnId, isNull); // the old bubble never gets it
+    for (var i = 0; i < 600 && !controller.messages.any((m) => m.turnId == 77); i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(controller.messages.last.turnId, 77);
+    expect(controller.messages.first.turnId, isNull);
+    controller.dispose();
+  });
+}
+
+class _ScriptedService extends VoiceService {
+  _ScriptedService(this.script);
+  final Future<VoiceBytes> Function(int turnId) script;
+
+  @override
+  Future<VoiceBytes> speak(int turnId) => script(turnId);
 }

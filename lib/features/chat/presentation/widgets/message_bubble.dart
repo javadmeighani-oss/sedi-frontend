@@ -1,4 +1,5 @@
 import 'sedi_listen_pill.dart';
+import 'user_voice_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/locale/sedi_locale_controller.dart';
@@ -35,6 +36,9 @@ class MessageBubble extends StatefulWidget {
 
   /// R-184 am.3: the stored turn of this Sedi reply (last bubble of a reply) - shows the «listen» pill under the text.
   final int? turnId;
+
+  /// R-185 V1d: the voice message this USER bubble came from - its small player shows while the sound is kept.
+  final int? voiceAttachmentId;
 
   /// How a link is opened (tests replace it; the app uses the external browser).
   static Future<bool> Function(Uri uri) linkOpener = (uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -97,6 +101,7 @@ class MessageBubble extends StatefulWidget {
     this.onReply,
     this.links = const <ChatLink>[],
     this.turnId,
+    this.voiceAttachmentId,
   });
 
   @override
@@ -194,6 +199,7 @@ class _MessageBubbleState extends State<MessageBubble> {
           ),
         ],
         if (widget.isSedi && !widget.showTyping && widget.turnId != null) SediListenPill(turnId: widget.turnId!),
+        if (!widget.isSedi && widget.voiceAttachmentId != null) UserVoiceBar(attachmentId: widget.voiceAttachmentId!),
         if (widget.isFailed && widget.onRetry != null) ...[
           const SizedBox(height: 6),
           GestureDetector(

@@ -37,6 +37,7 @@ class VoicePlayerController extends ChangeNotifier {
   double _progress = 0;
   double _speed = defaultSpeed;
   bool _speedLoaded = false;
+  int _seq = 0; // one number per start: a slow request of an earlier tap never plays after a newer one (Codex P2)
 
   String? get activeKey => _activeKey;
   VoiceFailure? get lastFailure => _failure;
@@ -112,6 +113,7 @@ class VoicePlayerController extends ChangeNotifier {
         await _engine?.stop();
       } catch (_) {}
     }
+    final mine = ++_seq;
     _activeKey = key;
     _state = VoicePlayState.loading;
     _failure = null;
@@ -121,7 +123,7 @@ class VoicePlayerController extends ChangeNotifier {
     var bytes = _cache[key];
     if (bytes == null) {
       final got = await fetch();
-      if (_activeKey != key) return; // the user started something else while this was loading
+      if (_activeKey != key || mine != _seq) return; // the user started something else (or the same reply again) while this was loading
       if (!got.ok) {
         _failure = got.failure;
         _state = VoicePlayState.failed;
@@ -182,7 +184,14 @@ class VoicePlayerController extends ChangeNotifier {
     }
   }
 
+  /// The login session ended: nothing of the previous account keeps playing and no audio of it stays in memory (Codex P2).
+  static Future<void> endSession() async {
+    await instance.stop();
+    instance._cache.clear();
+  }
+
   Future<void> stop() async {
+    _seq++;
     final had = _activeKey != null;
     _activeKey = null;
     _state = VoicePlayState.idle;

@@ -1,3 +1,4 @@
+import '../voice/voice_session.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 
@@ -56,6 +57,7 @@ class AuthHelper {
     await UserProfileManager.clearProfile();
     UserIdentityService.clearCache();
     SediHealthSubjectController.instance.clearSessionState();
+    VoiceSession.end(); // R-184 am.3: the previous account's voice stops with its session
 
     final navContext = context ?? navigatorKey.currentContext;
     if (navContext != null && navContext.mounted) {

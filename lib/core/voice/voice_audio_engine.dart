@@ -27,18 +27,32 @@ class JustAudioEngine implements VoiceAudioEngine {
   final AudioPlayer _player = AudioPlayer();
   final StreamController<double> _progress = StreamController<double>.broadcast();
   StreamSubscription<Duration>? _positionSub;
+  int _gen = 0; // every play / pause / stop bumps it: a loading that is no longer wanted never starts (Codex P2)
+  bool _ready = false;
+  Uint8List? _lastBytes;
+  String _lastName = '';
+  double _lastSpeed = 1.0;
 
   @override
   Stream<double> get progress => _progress.stream;
 
   @override
   Future<bool> play(Uint8List bytes, {required String name, required double speed}) async {
+    final mine = ++_gen;
+    _ready = false;
+    _lastBytes = bytes;
+    _lastName = name;
+    _lastSpeed = speed;
     final dir = await getTemporaryDirectory();
     final file = File('${dir.path}/sedi_voice_$name.mp3');
     await file.writeAsBytes(bytes, flush: true);
+    if (mine != _gen) return false; // paused / stopped / replaced while the file was written
     await _positionSub?.cancel();
     final total = await _player.setFilePath(file.path);
+    if (mine != _gen) return false;
     await _player.setSpeed(speed);
+    if (mine != _gen) return false;
+    _ready = true;
     _positionSub = _player.positionStream.listen((pos) {
       final t = total ?? _player.duration;
       if (t != null && t.inMilliseconds > 0) {
@@ -56,13 +70,22 @@ class JustAudioEngine implements VoiceAudioEngine {
   }
 
   @override
-  Future<void> pause() => _player.pause();
+  Future<void> pause() async {
+    _gen++;
+    await _player.pause();
+  }
 
   @override
-  Future<bool> resume() => _playToEnd();
+  Future<bool> resume() {
+    final bytes = _lastBytes;
+    if (!_ready && bytes != null) return play(bytes, name: _lastName, speed: _lastSpeed); // paused before the sound was loaded
+    return _playToEnd();
+  }
 
   @override
   Future<void> stop() async {
+    _gen++;
+    _ready = false;
     await _player.stop();
     _progress.add(0);
   }

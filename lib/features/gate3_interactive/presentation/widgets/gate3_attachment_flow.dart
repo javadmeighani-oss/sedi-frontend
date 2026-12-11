@@ -22,6 +22,24 @@ class _Picked {
   final String mime;
 }
 
+/// A recorded voice message after transcription: its words (put in the composer, never auto-sent) and its id (R-185 V1d).
+class VoiceDraft {
+  const VoiceDraft({required this.text, required this.attachmentId});
+  final String text;
+  final int attachmentId;
+
+  /// The user may correct the words before sending; it is still this voice message while at least half of the shorter text's words are shared.
+  static bool sameWords(String a, String b) {
+    Set<String> words(String t) => t.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).toSet();
+    final x = words(a);
+    final y = words(b);
+    if (x.isEmpty || y.isEmpty) return false;
+    final shared = x.intersection(y).length;
+    final shorter = x.length < y.length ? x.length : y.length;
+    return shared * 2 >= shorter;
+  }
+}
+
 /// R-021 / M4: documents, images and voice from the chat box.
 ///
 /// Documents/images: pick -> upload -> Sedi reads it -> a result sheet where the USER decides to keep it in memory,
@@ -132,8 +150,9 @@ class Gate3AttachmentFlow {
     await _showResult(context, l10n, result, onTalk);
   }
 
-  /// Uploads a recorded voice file, returns the transcript (or null). The server drops the audio after transcribing.
-  Future<String?> transcribeVoice(
+  /// Uploads a recorded voice file, returns the transcript and the voice message's id (or null). The server keeps the sound only while its
+  /// retention is on (R-185); the words always stay, and the app links the sent chat turn to this voice (the player in the bubble).
+  Future<VoiceDraft?> transcribeVoice(
     BuildContext context,
     String lang,
     String path,
@@ -156,8 +175,7 @@ class Gate3AttachmentFlow {
       final done = await _service.process(uploaded.id);
       ring?.hide();
       final text = (done.data?.transcript ?? done.data?.summary ?? '').trim();
-      // The transcript becomes the user's message; the voice note record is not needed any more.
-      _service.delete(uploaded.id);
+      // The transcript becomes the user's message; the voice message itself is KEPT (R-185: the words stay in memory, the sound for a while).
       try {
         File(path).delete();
       } catch (_) {}
@@ -165,7 +183,7 @@ class Gate3AttachmentFlow {
         _toast(messenger, l10n.voiceFailed);
         return null;
       }
-      return text;
+      return VoiceDraft(text: text, attachmentId: uploaded.id);
     } catch (_) {
       _toast(messenger, l10n.voiceFailed);
       return null;

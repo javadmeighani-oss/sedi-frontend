@@ -12,11 +12,13 @@ class VoiceReplySetting extends ChangeNotifier {
   static final VoiceReplySetting instance = VoiceReplySetting();
 
   static const String _pref = 'sedi_voice_reply_on';
+  static const String _dirtyPref = 'sedi_voice_reply_dirty';
 
   final VoiceService _service;
   bool _enabled = false;
   bool _speakAvailable = false;
   bool _loaded = false;
+  bool _dirty = false; // the user's choice could not be stored on the server yet (no consent / offline): it must not be overwritten
 
   bool get enabled => _enabled;
 
@@ -29,12 +31,19 @@ class VoiceReplySetting extends ChangeNotifier {
     try {
       final prefs = await SharedPreferences.getInstance();
       _enabled = prefs.getBool(_pref) ?? _enabled;
+      _dirty = prefs.getBool(_dirtyPref) ?? _dirty;
     } catch (_) {}
     notifyListeners();
     final remote = await _service.getSettings();
     if (remote != null) {
-      _enabled = remote.replyWithVoice;
       _speakAvailable = remote.speakAvailable;
+      if (_dirty && remote.replyWithVoice != _enabled) {
+        final saved = await _service.saveSettings(_enabled); // try again; the local choice wins until the server has it
+        if (saved != null) await _setDirty(false);
+      } else {
+        _enabled = remote.replyWithVoice;
+        await _setDirty(false);
+      }
       await _remember();
     }
     _loaded = true;
@@ -45,11 +54,35 @@ class VoiceReplySetting extends ChangeNotifier {
     _enabled = value;
     notifyListeners();
     await _remember();
+    await _setDirty(true);
     final saved = await _service.saveSettings(value);
     if (saved != null) {
       _speakAvailable = saved.speakAvailable;
+      await _setDirty(false);
       notifyListeners();
     }
+  }
+
+  Future<void> _setDirty(bool value) async {
+    _dirty = value;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setBool(_dirtyPref, value);
+    } catch (_) {}
+  }
+
+  /// The login session ended: the next account starts from the default (OFF) and loads its own value.
+  Future<void> resetForNewSession() async {
+    _enabled = false;
+    _speakAvailable = false;
+    _loaded = false;
+    _dirty = false;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove(_pref);
+      await prefs.remove(_dirtyPref);
+    } catch (_) {}
+    notifyListeners();
   }
 
   Future<void> _remember() async {

@@ -1,3 +1,4 @@
+import '../voice/voice_session.dart';
 import '../auth/auth_profile_service.dart';
 import '../auth/auth_refresh_service.dart';
 import '../auth/auth_service.dart';
@@ -180,6 +181,7 @@ class SessionGateResolver {
     await UserProfileManager.clearProfile();
     UserIdentityService.clearCache();
     SediHealthSubjectController.instance.clearSessionState();
+    VoiceSession.end(); // R-184 am.3: the previous account's voice stops with its session
     // Avoid navigator side-effects during splash; Intro routes explicitly.
   }
 

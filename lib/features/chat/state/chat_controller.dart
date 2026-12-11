@@ -56,6 +56,7 @@ List<ChatMessage> currentDayMessagesFromHistory(HistoryResponse history) {
           role: ChatRole.user,
           status: ChatMessageStatus.sent,
           createdAt: created,
+          voiceAttachmentId: turn.voiceAttachmentId,
         ),
       );
     }
@@ -673,6 +674,15 @@ class ChatController extends ChangeNotifier {
     if (setting.enabled && setting.speakAvailable) VoicePlayerController.instance.autoPlayTurn(turnId);
   };
 
+  /// R-185 V1d: the user's message [text] was sent from a voice message - its player shows on that bubble.
+  void attachVoiceToUserMessage(String text, int attachmentId) {
+    final wanted = text.trim();
+    final idx = messages.lastIndexWhere((m) => m.role == ChatRole.user && m.text.trim() == wanted);
+    if (idx < 0) return;
+    messages[idx] = messages[idx].copyWith(voiceAttachmentId: attachmentId);
+    notifyListeners();
+  }
+
   void _attachPendingTurn() {
     final id = _pendingTurnId;
     if (id == null) return;
@@ -693,7 +703,7 @@ class ChatController extends ChangeNotifier {
   /// R-166: after a bubble is spoken, the next bubble of the same reply follows (a short pause; the user typing something new cancels the rest).
   void _continueBubbles() {
     if (_followParts.isEmpty) {
-      _attachPendingTurn();
+      if (_revealId == null) _attachPendingTurn(); // a reply still being revealed attaches when its reveal ends (Codex P2)
       return;
     }
     final next = _followParts.first;
