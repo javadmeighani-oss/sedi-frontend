@@ -1,3 +1,5 @@
+import '../../../../core/memory/memory_attachments_service.dart';
+import '../../../../core/voice/voice_reply_setting.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
@@ -97,6 +99,7 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _controller = ChatController();
+    VoiceReplySetting.instance.load(); // R-184 am.3: the «Sedi replies with voice» switch (server copy + local copy)
     _controller.addListener(_onControllerChanged);
     _controller.addListener(_scrollToBottomOnNewMessage);
     _subjects.addListener(_onSubjectChanged);
@@ -329,6 +332,17 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
     return true;
   }
 
+  VoiceDraft? _pendingVoice;
+
+  /// R-185 V1d: the text just sent came from a voice message -> the stored turn points at it and the bubble shows its player.
+  Future<void> _linkPendingVoice(VoiceDraft voice, String sent) async {
+    try {
+      final done = await MemoryAttachmentsService().linkTurn(voice.attachmentId, message: sent);
+      if (!mounted) return;
+      if (done.ok && done.data == true) _controller.attachVoiceToUserMessage(sent, voice.attachmentId);
+    } catch (_) {} // fail-open: the chat never depends on the link
+  }
+
   void _handleSendText(String text) {
     _attachToLatest();
     final editingId = _editingLocalId;
@@ -338,7 +352,13 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
       _controller.replaceUserMessage(editingId, text);
       return;
     }
-    _controller.sendUserMessage(text);
+    // The draft is taken (and cleared) HERE, before the send is awaited: a second recording made while this request is pending must not be
+    // linked to this text, and unrelated text sent meanwhile must not lose it (Codex round 2).
+    final pending = _pendingVoice;
+    _pendingVoice = null;
+    final voiceToLink = pending != null && VoiceDraft.sameWords(pending.text, text) ? pending : null; // else: something else was written
+    final sending = _controller.sendUserMessage(text);
+    if (voiceToLink != null) sending.whenComplete(() => _linkPendingVoice(voiceToLink, text.trim()));
   }
 
   /// Start editing a sent user message: its text goes into the composer and
@@ -563,10 +583,12 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
                                           () => _composerListening = false);
                                       if (path == null) return;
                                       // R-021 / M4: the recording becomes TEXT in the composer (never auto-sent).
-                                      final text =
+                                      final draft =
                                           await _attachmentFlow.transcribeVoice(
                                               context, presentationLang, path);
-                                      if (!mounted || text == null) return;
+                                      if (!mounted || draft == null) return;
+                                      final text = draft.text;
+                                      _pendingVoice = draft; // R-185 V1d: linked to the chat turn once the user sends it
                                       setState(() {
                                         _composerDraftSeed = text;
                                         _composerDraftToken++;
@@ -727,6 +749,8 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
           message: msg.text,
           isSedi: msg.isSedi,
           links: msg.isSedi ? msg.links : const <ChatLink>[],
+          turnId: msg.isSedi ? msg.turnId : null,
+          voiceAttachmentId: msg.isUser ? msg.voiceAttachmentId : null,
           replies: showReplies ? _controller.quickReplies : const <String>[],
           onReply: showReplies ? (reply) => _controller.sendUserMessage(reply) : null,
           isFailed: msg.isUser && msg.status == ChatMessageStatus.failed,

@@ -13,6 +13,7 @@ class MemoryAttachment {
     this.nextVisitDate,
     this.nextVisitTime,
     this.confirmed = false,
+    this.audioAvailable,
   });
 
   final int id;
@@ -37,6 +38,9 @@ class MemoryAttachment {
   final String? nextVisitDate;
   final String? nextVisitTime;
   final bool confirmed;
+
+  /// R-185 V1a: a voice message's SOUND is still kept (the words always are); null for anything that is not a voice message.
+  final bool? audioAvailable;
 
   bool get isAudio => kind == 'audio';
 
@@ -70,6 +74,7 @@ class MemoryAttachment {
       nextVisitDate: (visitDate != null && visitDate.isNotEmpty) ? visitDate : null,
       nextVisitTime: (visitTime != null && visitTime.isNotEmpty) ? visitTime : null,
       confirmed: m['confirmed'] == true,
+      audioAvailable: m['audio_available'] is bool ? m['audio_available'] as bool : null,
     );
   }
 }

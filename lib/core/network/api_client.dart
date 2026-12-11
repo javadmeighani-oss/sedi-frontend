@@ -139,6 +139,52 @@ class ApiClient {
     );
   }
 
+  /// POST [path] with a JSON [body], returning the raw HTTP response (for binary / non-envelope endpoints such as POST /voice/speak).
+  Future<http.Response> postHttpResponse(
+    String path, {
+    Map<String, dynamic>? body,
+    Map<String, String>? extraHeaders,
+    String? accessToken,
+    Duration? requestTimeout,
+    bool recoverSessionOn401 = true,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final limit = requestTimeout ?? timeout;
+    return _withAuthRetry(
+      path,
+      (headers) => http
+          .post(uri, headers: headers, body: body != null ? jsonEncode(body) : null)
+          .timeout(limit, onTimeout: () {
+        throw Exception('Request timeout');
+      }),
+      extraHeaders: extraHeaders,
+      accessToken: accessToken,
+      recoverSessionOn401: recoverSessionOn401,
+    );
+  }
+
+  /// PUT [path] with a JSON [body], returning the raw HTTP response (for non-envelope endpoints such as PUT /voice/settings).
+  Future<http.Response> putHttpResponse(
+    String path, {
+    Map<String, dynamic>? body,
+    Map<String, String>? extraHeaders,
+    String? accessToken,
+    bool recoverSessionOn401 = true,
+  }) async {
+    final uri = Uri.parse('$baseUrl$path');
+    return _withAuthRetry(
+      path,
+      (headers) => http
+          .put(uri, headers: headers, body: body != null ? jsonEncode(body) : null)
+          .timeout(timeout, onTimeout: () {
+        throw Exception('Request timeout');
+      }),
+      extraHeaders: extraHeaders,
+      accessToken: accessToken,
+      recoverSessionOn401: recoverSessionOn401,
+    );
+  }
+
   /// GET [path] with optional [queryParams]. Returns ApiResponse<T> using [parser] for body["data"].
   Future<ApiResponse<T>> get<T>(
     String path, {

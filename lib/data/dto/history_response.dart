@@ -8,12 +8,16 @@ class HistoryTurnItem {
   final String? sediResponse;
   final String? language;
 
+  /// R-185 V1d: the voice message this turn came from (the app shows its player while the audio is kept).
+  final int? voiceAttachmentId;
+
   const HistoryTurnItem({
     required this.id,
     required this.createdAt,
     required this.userMessage,
     this.sediResponse,
     this.language,
+    this.voiceAttachmentId,
   });
 
   factory HistoryTurnItem.fromJson(Map<String, dynamic> json) {
@@ -23,6 +27,7 @@ class HistoryTurnItem {
       userMessage: json['user_message']?.toString() ?? '',
       sediResponse: json['sedi_response']?.toString(),
       language: json['language']?.toString(),
+      voiceAttachmentId: json['voice'] is Map && (json['voice'] as Map)['attachment_id'] is int ? (json['voice'] as Map)['attachment_id'] as int : null,
     );
   }
 }

@@ -28,6 +28,12 @@ class ChatMessage {
   /// R-107 am.3: doctor-introduction links, shown as blue lines OUTSIDE the bubble.
   final List<ChatLink> links;
 
+  /// R-184 am.3: the stored chat turn this Sedi bubble belongs to (set on the LAST bubble of a reply) - the «listen» pill reads it aloud.
+  final int? turnId;
+
+  /// R-185 V1d: the voice message this USER message came from (its player shows while the audio is kept).
+  final int? voiceAttachmentId;
+
   ChatMessage({
     String? localId,
     this.id,
@@ -39,6 +45,8 @@ class ChatMessage {
     this.title,
     this.quickReplies,
     this.links = const <ChatLink>[],
+    this.turnId,
+    this.voiceAttachmentId,
   })  : localId = localId ?? DateTime.now().microsecondsSinceEpoch.toString(),
         createdAt = createdAt ?? DateTime.now();
 
@@ -61,6 +69,7 @@ class ChatMessage {
     required String text,
     String? localId,
     List<ChatLink> links = const <ChatLink>[],
+    int? turnId,
   }) {
     return ChatMessage(
       localId: localId,
@@ -68,6 +77,7 @@ class ChatMessage {
       role: ChatRole.assistant,
       status: ChatMessageStatus.sent,
       links: links,
+      turnId: turnId,
     );
   }
 
@@ -75,6 +85,8 @@ class ChatMessage {
     String? text,
     ChatMessageStatus? status,
     List<ChatLink>? links,
+    int? turnId,
+    int? voiceAttachmentId,
   }) {
     return ChatMessage(
       localId: localId,
@@ -87,6 +99,8 @@ class ChatMessage {
       title: title,
       quickReplies: quickReplies,
       links: links ?? this.links,
+      turnId: turnId ?? this.turnId,
+      voiceAttachmentId: voiceAttachmentId ?? this.voiceAttachmentId,
     );
   }
 

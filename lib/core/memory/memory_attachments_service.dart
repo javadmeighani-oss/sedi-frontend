@@ -29,6 +29,19 @@ class MemoryAttachmentsService {
     );
   }
 
+  Future<ApiResponse<MemoryAttachment>> get(int id) {
+    return _api.get<MemoryAttachment>('/memory/attachments/$id', parser: MemoryAttachment.tryParse);
+  }
+
+  /// R-185 V1a: after the voice message was sent as a chat message, the stored turn keeps a pointer to it (history can then show the player).
+  Future<ApiResponse<bool>> linkTurn(int id, {String? message}) {
+    return _api.post<bool>(
+      '/memory/attachments/$id/link-turn',
+      body: (message == null || message.trim().isEmpty) ? null : {'message': message},
+      parser: (d) => d is Map && d['linked'] == true,
+    );
+  }
+
   Future<ApiResponse<MemoryAttachment>> process(int id) {
     return _api.postLongRunning<MemoryAttachment>(
       '/memory/attachments/$id/process',

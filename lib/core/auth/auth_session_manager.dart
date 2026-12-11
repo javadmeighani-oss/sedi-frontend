@@ -1,3 +1,4 @@
+import '../voice/voice_session.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
@@ -21,6 +22,7 @@ class AuthSessionManager {
       await UserProfileManager.clearProfile();
       UserIdentityService.clearCache();
       SediHealthSubjectController.instance.clearSessionState();
+      VoiceSession.end(); // R-184 am.3: the previous account's voice stops with its session
       final ctx = navigatorKey.currentContext;
       if (ctx != null && ctx.mounted) {
         AppGateRouter.goToLogin(ctx);

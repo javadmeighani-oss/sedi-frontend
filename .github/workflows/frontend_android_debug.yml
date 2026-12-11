@@ -295,6 +295,7 @@ jobs:
             test/phone_test_fixes_1_test.dart \
             test/app_font_r041_test.dart \
             test/sedi_copy_quality_test.dart \
+            test/r184_voice_player_test.dart \
             test/profile_language_change_test.dart \
             test/a1_entry_speed_test.dart \
             test/r050_speed_pages_test.dart \
