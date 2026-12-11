@@ -1,6 +1,7 @@
 // R-184 am.2 / am.3 (Javad 2026-12-11): Sedi's spoken replies. The listen pill sits under the LAST bubble of a reply (live and from the history),
 // ONE thing plays at a time at 1.1x, a failed voice leaves the text untouched, and the «Sedi replies with voice» switch decides the auto-play.
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sedi_app/core/memory/memory_attachment.dart';
 import 'package:sedi_app/core/voice/voice_audio_engine.dart';
 import 'package:sedi_app/core/voice/voice_envelope.dart';
+import 'package:sedi_app/core/voice/voice_local_recordings.dart';
 import 'package:sedi_app/core/voice/voice_words.dart';
 import 'package:sedi_app/core/copy/sedi_copy.dart';
 import 'package:sedi_app/core/locale/sedi_locale_controller.dart';
@@ -424,6 +426,21 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
       expect(plain.level.value, isNull);
+    });
+  });
+
+  group('R-184 am.6: leftover recordings', () {
+    test('a purge after a restart still removes recordings by file name and keeps other files', () async {
+      final dir = await Directory.systemTemp.createTemp('sedi_voice_sweep');
+      try {
+        final mine = File('${dir.path}/sedi_voice_1700000000000.m4a')..writeAsStringSync('x');
+        final other = File('${dir.path}/report.pdf')..writeAsStringSync('x');
+        await VoiceLocalRecordings.purge(tempDir: dir);
+        expect(mine.existsSync(), isFalse);
+        expect(other.existsSync(), isTrue);
+      } finally {
+        await dir.delete(recursive: true);
+      }
     });
   });
 
