@@ -1,3 +1,4 @@
+import '../../../../core/voice/voice_reply_setting.dart';
 import 'dart:async';
 import 'dart:io' show Platform;
 import 'dart:math' as math;
@@ -97,6 +98,7 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _controller = ChatController();
+    VoiceReplySetting.instance.load(); // R-184 am.3: the «Sedi replies with voice» switch (server copy + local copy)
     _controller.addListener(_onControllerChanged);
     _controller.addListener(_scrollToBottomOnNewMessage);
     _subjects.addListener(_onSubjectChanged);
@@ -727,6 +729,7 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
           message: msg.text,
           isSedi: msg.isSedi,
           links: msg.isSedi ? msg.links : const <ChatLink>[],
+          turnId: msg.isSedi ? msg.turnId : null,
           replies: showReplies ? _controller.quickReplies : const <String>[],
           onReply: showReplies ? (reply) => _controller.sendUserMessage(reply) : null,
           isFailed: msg.isUser && msg.status == ChatMessageStatus.failed,

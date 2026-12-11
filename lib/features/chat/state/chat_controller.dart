@@ -25,6 +25,8 @@ import '../../../services/chat/chat_service.dart' as v1chat;
 import '../../../services/chat/chat_stream_client.dart';
 import 'package:flutter/foundation.dart';
 import '../../../services/audio/audio_recorder_service.dart';
+import '../../../core/voice/voice_player_controller.dart';
+import '../../../core/voice/voice_reply_setting.dart';
 import 'a3_session_prefetch.dart';
 import 'assistant_stream_pacer.dart';
 import 'chat_return_policy.dart';
@@ -68,6 +70,7 @@ List<ChatMessage> currentDayMessagesFromHistory(HistoryResponse history) {
             role: ChatRole.assistant,
             status: ChatMessageStatus.sent,
             createdAt: created,
+            turnId: n == bubbles.length - 1 ? turn.id : null, // R-184 am.3: the «listen» pill sits under the last bubble of a reply
           ),
         );
       }
@@ -356,6 +359,7 @@ class ChatController extends ChangeNotifier {
     if (trimmed.isEmpty) return;
     quickReplies = const <String>[];
     _finishRevealNow();
+    _pendingTurnId = null; // a reply still being spoken when the user writes again keeps no listen pill
     final localId = DateTime.now().microsecondsSinceEpoch.toString();
     // Do not mutate Account.preferred_language from typed language.
     currentLanguage = SediLocaleController.instance.languageCode;
@@ -419,6 +423,7 @@ class ChatController extends ChangeNotifier {
 
       if (streamed != null) {
         _setMessageStatus(localId, ChatMessageStatus.sent);
+        _pendingTurnId = streamed.turnId;
         if (!streamStarted && streamed.message.trim().isNotEmpty) {
           await _appendAssistantResponse(streamed);
         } else if (streamStarted && streamed.message.trim().isNotEmpty) {
@@ -524,6 +529,7 @@ class ChatController extends ChangeNotifier {
 
   Future<void> _appendAssistantResponse(ChatSendResponse data) async {
     isSpeaking = false;
+    _pendingTurnId = data.turnId;
     if (data.userId != null && _userProfile.userId == null) {
       _userProfile = _userProfile.copyWith(userId: data.userId);
     }
@@ -656,13 +662,40 @@ class ChatController extends ChangeNotifier {
     });
   }
 
+  // R-184 am.3: the stored turn of the reply being shown; it is put on the LAST bubble once the whole reply is spoken (the «listen» pill),
+  // and, when the «Sedi replies with voice» switch is on, the reply is read aloud.
+  int? _pendingTurnId;
+
+  /// What happens when a reply is complete and has its turn id. Replaceable in tests.
+  @visibleForTesting
+  void Function(int turnId) replyReadyHook = (turnId) {
+    final setting = VoiceReplySetting.instance;
+    if (setting.enabled && setting.speakAvailable) VoicePlayerController.instance.autoPlayTurn(turnId);
+  };
+
+  void _attachPendingTurn() {
+    final id = _pendingTurnId;
+    if (id == null) return;
+    _pendingTurnId = null;
+    final idx = messages.lastIndexWhere((m) => m.role == ChatRole.assistant);
+    if (idx < 0) return;
+    messages[idx] = messages[idx].copyWith(turnId: id);
+    notifyListeners();
+    try {
+      replyReadyHook(id);
+    } catch (_) {}
+  }
+
   List<String> _followParts = const <String>[];
   List<ChatLink> _followLinks = const <ChatLink>[];
   int _bubbleEpoch = 0;
 
   /// R-166: after a bubble is spoken, the next bubble of the same reply follows (a short pause; the user typing something new cancels the rest).
   void _continueBubbles() {
-    if (_followParts.isEmpty) return;
+    if (_followParts.isEmpty) {
+      _attachPendingTurn();
+      return;
+    }
     final next = _followParts.first;
     final rest = _followParts.sublist(1);
     final carried = _followLinks;
@@ -677,7 +710,10 @@ class ChatController extends ChangeNotifier {
 
   /// Test seam for the reveal of one Sedi reply (R-120 am.4).
   @visibleForTesting
-  void revealSediMessageForTest(String text, {List<ChatLink> links = const <ChatLink>[]}) => _addSediMessage(text, links: links);
+  void revealSediMessageForTest(String text, {List<ChatLink> links = const <ChatLink>[], int? turnId}) {
+    _pendingTurnId = turnId;
+    _addSediMessage(text, links: links);
+  }
 
   AssistantStreamPacer? _revealPacer;
   String? _revealId;

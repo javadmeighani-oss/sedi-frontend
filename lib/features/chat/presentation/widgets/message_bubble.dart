@@ -1,3 +1,4 @@
+import 'sedi_listen_pill.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/locale/sedi_locale_controller.dart';
@@ -31,6 +32,9 @@ class MessageBubble extends StatefulWidget {
   /// R-107 am.3: the doctor-introduction links of this Sedi message - blue underlined lines OUTSIDE (below) the glass panel;
   /// a tap opens the original site in the browser.
   final List<ChatLink> links;
+
+  /// R-184 am.3: the stored turn of this Sedi reply (last bubble of a reply) - shows the «listen» pill under the text.
+  final int? turnId;
 
   /// How a link is opened (tests replace it; the app uses the external browser).
   static Future<bool> Function(Uri uri) linkOpener = (uri) => launchUrl(uri, mode: LaunchMode.externalApplication);
@@ -92,6 +96,7 @@ class MessageBubble extends StatefulWidget {
     this.replies = const <String>[],
     this.onReply,
     this.links = const <ChatLink>[],
+    this.turnId,
   });
 
   @override
@@ -188,6 +193,7 @@ class _MessageBubbleState extends State<MessageBubble> {
             ),
           ),
         ],
+        if (widget.isSedi && !widget.showTyping && widget.turnId != null) SediListenPill(turnId: widget.turnId!),
         if (widget.isFailed && widget.onRetry != null) ...[
           const SizedBox(height: 6),
           GestureDetector(

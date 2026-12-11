@@ -23,6 +23,52 @@ class SediCopy {
   }
 
   static const Map<String, Map<String, String>> entries = {
+    // R-184 am.2/am.3: Sedi's voice in the chat (listen pill, preparing state, the «Sedi replies with voice» switch)
+    'voice.listen': {
+      'fa': 'گوش بده',
+      'ar': 'استمع',
+      'en': 'Listen',
+    },
+    'voice.pause': {
+      'fa': 'مکث',
+      'ar': 'إيقاف مؤقت',
+      'en': 'Pause',
+    },
+    'voice.preparing': {
+      'fa': 'صدایش را آماده می‌کنم',
+      'ar': 'أجهّز الصوت',
+      'en': 'Preparing the voice',
+    },
+    'voice.failed': {
+      'fa': 'الان نتوانستم صدایش را آماده کنم؛ متنش همین‌جاست.',
+      'ar': 'لم أستطع تجهيز الصوت الآن؛ النص هنا.',
+      'en': 'I could not prepare the voice just now; the text is right here.',
+    },
+    'voice.setting.title': {
+      'fa': 'صدی با صدا جواب بدهد',
+      'ar': 'صدي تردّ بالصوت',
+      'en': 'Sedi replies with voice',
+    },
+    'voice.setting.body': {
+      'fa': 'پاسخ‌های بعدی صدی را بخوان و متنشان را هم نشان بده.',
+      'ar': 'اقرأ ردود صدي القادمة واعرض نصها أيضاً.',
+      'en': "Read Sedi's next replies aloud and show their text too.",
+    },
+    'voice.setting.note': {
+      'fa': 'فرستادن پیام صوتی همیشه ممکن است؛ این فقط صدای خود صدی را روشن می‌کند. هر وقت خواستی از همین‌جا خاموشش کن.',
+      'ar': 'إرسال الرسائل الصوتية متاح دائماً؛ هذا يشغّل صوت صدي فقط. أوقفه من هنا متى شئت.',
+      'en': 'You can always send voice messages; this only turns on Sedi\'s own voice. Switch it off here whenever you like.',
+    },
+    'voice.setting.on': {
+      'fa': 'صدای صدی روشن است',
+      'ar': 'صوت صدي مفعّل',
+      'en': "Sedi's voice is on",
+    },
+    'voice.setting.off': {
+      'fa': 'صدای صدی خاموش است',
+      'ar': 'صوت صدي متوقف',
+      'en': "Sedi's voice is off",
+    },
     // R-123: the waiting bubble while Sedi searches / prepares a long answer (text + blinking dots)
     'chat.waiting.checking': {
       'fa': 'در حال بررسی هستم',

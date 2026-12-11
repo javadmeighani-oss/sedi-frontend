@@ -34,6 +34,8 @@ dependencies:
   sedi_tray:
     path: packages/sedi_tray
   record: ^5.2.1
+  # R-184 am.2/am.3: plays Sedi's spoken replies (and kept voice messages) at 1.1x with the pitch preserved
+  just_audio: ^0.9.40
   path_provider: ^2.1.2
   # R-148 / R-110 am.1: the user shares the PDF the backend makes (system share sheet)
   share_plus: ^10.0.0

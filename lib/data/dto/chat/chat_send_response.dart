@@ -18,6 +18,9 @@ class ChatSendResponse {
   /// R-107 am.3: the doctor-introduction links of this reply (blue lines below the bubble).
   final List<ChatLink> links;
 
+  /// R-184 am.3: id of the stored turn of this reply (the «listen» pill reads it aloud); null when unknown.
+  final int? turnId;
+
   const ChatSendResponse({
     required this.message,
     required this.language,
@@ -31,6 +34,7 @@ class ChatSendResponse {
     this.proactiveOpener,
     this.followupAskLabels = const <String>[],
     this.links = const <ChatLink>[],
+    this.turnId,
   });
 
   factory ChatSendResponse.fromJson(Map<String, dynamic> json) {
@@ -52,6 +56,7 @@ class ChatSendResponse {
       proactiveOpener: json['proactive_opener']?.toString(),
       followupAskLabels: _askLabels(json['followup_ask']),
       links: ChatLink.listFromJson(json['links']),
+      turnId: json['turn_id'] is int ? json['turn_id'] as int : int.tryParse(json['turn_id']?.toString() ?? ''),
     );
   }
 
