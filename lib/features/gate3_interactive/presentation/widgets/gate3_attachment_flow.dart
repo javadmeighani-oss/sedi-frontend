@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import '../../../../core/voice/voice_local_recordings.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -152,14 +153,19 @@ class Gate3AttachmentFlow {
 
   /// Uploads a recorded voice file, returns the transcript and the voice message's id (or null). The server keeps the sound only while its
   /// retention is on (R-185); the words always stay, and the app links the sent chat turn to this voice (the player in the bubble).
+  ///
+  /// [inBubble] (R-184 am.6): the voice message is already a bubble in the chat that shows the waiting and the failure itself, so no ring and
+  /// no toast are shown here, and the recording stays on the phone (the bubble plays it) until the session ends.
   Future<VoiceDraft?> transcribeVoice(
     BuildContext context,
     String lang,
-    String path,
-  ) async {
+    String path, {
+    bool inBubble = false,
+  }) async {
     final l10n = Gate3Localization(lang);
     final messenger = ScaffoldMessenger.of(context);
-    final ring = Gate3WaitRing.show(context, semanticsLabel: l10n.voiceTranscribing, caption: l10n.waitCaption); // R-174: ring, not a text box
+    final ring = inBubble ? null : Gate3WaitRing.show(context, semanticsLabel: l10n.voiceTranscribing, caption: l10n.waitCaption); // R-174: ring, not a text box
+    if (inBubble) VoiceLocalRecordings.keep(path); // registered BEFORE any waiting: a logout during the upload still deletes this recording (Codex P2)
     try {
       final bytes = await File(path).readAsBytes();
       final up = await _service.upload(
@@ -169,23 +175,25 @@ class Gate3AttachmentFlow {
       );
       final uploaded = up.data;
       if (!up.ok || uploaded == null) {
-        _toast(messenger, errorText(l10n, up));
+        if (!inBubble) _toast(messenger, errorText(l10n, up));
         return null;
       }
       final done = await _service.process(uploaded.id);
       ring?.hide();
       final text = (done.data?.transcript ?? done.data?.summary ?? '').trim();
       // The transcript becomes the user's message; the voice message itself is KEPT (R-185: the words stay in memory, the sound for a while).
-      try {
-        File(path).delete();
-      } catch (_) {}
+      if (!inBubble) {
+        try {
+          File(path).delete();
+        } catch (_) {}
+      } // in a bubble the recording stays (already registered above): the bubble plays it; it is deleted when the session ends
       if (!done.ok || text.isEmpty) {
-        _toast(messenger, l10n.voiceFailed);
+        if (!inBubble) _toast(messenger, l10n.voiceFailed);
         return null;
       }
       return VoiceDraft(text: text, attachmentId: uploaded.id);
     } catch (_) {
-      _toast(messenger, l10n.voiceFailed);
+      if (!inBubble) _toast(messenger, l10n.voiceFailed);
       return null;
     } finally {
       ring?.hide();

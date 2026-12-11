@@ -1,3 +1,4 @@
+import 'voice_local_recordings.dart';
 import 'voice_player_controller.dart';
 import 'voice_reply_setting.dart';
 
@@ -10,6 +11,7 @@ class VoiceSession {
     try {
       VoicePlayerController.endSession();
       VoiceReplySetting.instance.resetForNewSession();
+      VoiceLocalRecordings.purge();
     } catch (_) {}
   }
 }

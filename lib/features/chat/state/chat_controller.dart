@@ -27,6 +27,7 @@ import 'package:flutter/foundation.dart';
 import '../../../services/audio/audio_recorder_service.dart';
 import '../../../core/voice/voice_player_controller.dart';
 import '../../../core/voice/voice_reply_setting.dart';
+import '../../../core/voice/voice_words.dart';
 import 'a3_session_prefetch.dart';
 import 'assistant_stream_pacer.dart';
 import 'chat_return_policy.dart';
@@ -355,24 +356,34 @@ class ChatController extends ChangeNotifier {
 
   /// Send user message to backend and display response
   /// NO frontend logic - backend decides everything
-  Future<void> sendUserMessage(String text, {DateTime? createdAt}) async {
+  Future<void> sendUserMessage(String text, {DateTime? createdAt, String? reuseLocalId, ChatMessage? carryVoice}) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
     quickReplies = const <String>[];
     _finishRevealNow();
     _pendingTurnId = null; // a reply still being spoken when the user writes again keeps no listen pill
-    final localId = DateTime.now().microsecondsSinceEpoch.toString();
+    final localId = reuseLocalId ?? DateTime.now().microsecondsSinceEpoch.toString();
     // Do not mutate Account.preferred_language from typed language.
     currentLanguage = SediLocaleController.instance.languageCode;
+    // R-184 am.6: Sedi answers with her voice when the speaker switch is on - her words are NOT typed live, they wait behind the voice bubble.
+    final voiceMode = voiceReplyActive();
 
-    messages.add(
-      ChatMessage.user(
-        text: trimmed,
-        localId: localId,
-        status: ChatMessageStatus.sending,
-        createdAt: createdAt,
-      ),
-    );
+    final reuse = reuseLocalId == null ? -1 : messages.indexWhere((m) => m.localId == reuseLocalId);
+    if (reuse >= 0) {
+      messages[reuse] = messages[reuse].copyWith(text: trimmed, status: ChatMessageStatus.sending, voicePhase: ChatVoicePhase.none);
+    } else {
+      messages.add(
+        ChatMessage.user(
+          text: trimmed,
+          localId: localId,
+          status: ChatMessageStatus.sending,
+          createdAt: createdAt,
+          voiceAttachmentId: carryVoice?.voiceAttachmentId,
+          voiceLocalPath: carryVoice?.voiceLocalPath,
+          voiceLabel: carryVoice?.voiceLabel,
+        ),
+      );
+    }
     isThinking = true;
     isSpeaking = false;
     notifyListeners();
@@ -389,6 +400,7 @@ class ChatController extends ChangeNotifier {
         sourceNotificationId: sourceNotificationId,
         healthSubjectId: activeHealthSubjectId,
         onDelta: (delta) {
+          if (voiceMode) return; // the words are shown (closed) in the voice bubble once the reply is complete
           void apply(String delta) {
             if (streamBroken) return;
             if (!streamStarted) {
@@ -494,9 +506,10 @@ class ChatController extends ChangeNotifier {
       return;
     }
     final createdAt = messages[idx].createdAt;
+    final old = messages[idx];
     messages.removeRange(idx, messages.length);
     notifyListeners();
-    await sendUserMessage(trimmed, createdAt: createdAt);
+    await sendUserMessage(trimmed, createdAt: createdAt, carryVoice: old); // a corrected voice message keeps its sound
   }
 
   Future<void> retryFailedMessage(String localId) async {
@@ -504,6 +517,10 @@ class ChatController extends ChangeNotifier {
     if (index < 0) return;
     final failed = messages[index];
     if (!failed.isUser || failed.status != ChatMessageStatus.failed) return;
+    if (failed.voicePhase == ChatVoicePhase.failed) {
+      await retryVoiceMessage(localId); // the words of a voice message were never read: read them again
+      return;
+    }
 
     _setMessageStatus(localId, ChatMessageStatus.sending);
     isThinking = true;
@@ -546,7 +563,12 @@ class ChatController extends ChangeNotifier {
     await UserProfileManager.saveProfile(_userProfile);
 
     if (data.message.trim().isNotEmpty) {
-      _addSediMessage(data.message.trim(), links: data.links);
+      final turn = data.turnId;
+      if (turn != null && voiceReplyActive() && !data.links.any((l) => l.inBubble)) { // cards (doctors, search results) stay readable text
+        _addVoiceBubble(data.message.trim(), turn, data.links); // R-184 am.6: the reply is a voice bubble, its words closed
+      } else {
+        _addSediMessage(data.message.trim(), links: data.links);
+      }
     } else {
       isThinking = false;
       notifyListeners();
@@ -666,6 +688,84 @@ class ChatController extends ChangeNotifier {
   // R-184 am.3: the stored turn of the reply being shown; it is put on the LAST bubble once the whole reply is spoken (the «listen» pill),
   // and, when the «Sedi replies with voice» switch is on, the reply is read aloud.
   int? _pendingTurnId;
+
+  /// R-184 am.6: true while Sedi answers with her voice (the speaker switch is on and the reader is available). Replaceable in tests.
+  @visibleForTesting
+  bool Function() voiceReplyActive = () {
+    final setting = VoiceReplySetting.instance;
+    return setting.enabled && setting.speakAvailable;
+  };
+
+  /// R-184 am.6: links the sent chat turn to the voice message it came from (the app sets it; the server keeps the sound while retention is on).
+  Future<void> Function(int attachmentId, String text)? voiceLinkHook;
+
+  /// R-184 am.6: Sedi's reply as ONE voice bubble (all its bubbles' words together, closed); her voice starts at once.
+  void _addVoiceBubble(String text, int turnId, List<ChatLink> links) {
+    quickReplies = const <String>[];
+    isThinking = false;
+    isSpeaking = false;
+    _finishRevealNow();
+    _followParts = const <String>[];
+    _followLinks = const <ChatLink>[];
+    _pendingTurnId = null; // the voice bubble IS the player: no «listen» pill and no second auto-play
+    final whole = BubbleBreak.parts(text).join('\n\n');
+    messages.add(ChatMessage.assistant(text: whole, links: links, voiceTurnId: turnId));
+    notifyListeners();
+    try {
+      replyReadyHook(turnId);
+    } catch (_) {}
+  }
+
+  @visibleForTesting
+  void showVoiceBubbleForTest(String text, int turnId) => _addVoiceBubble(text, turnId, const <ChatLink>[]);
+
+  /// R-184 am.6: the user's voice message goes to the chat at once; its words are read ([transcribe]) and then sent to Sedi on their own.
+  Future<void> sendVoiceMessage({required String path, required String label, required Future<VoiceWords?> Function() transcribe}) async {
+    final localId = DateTime.now().microsecondsSinceEpoch.toString();
+    messages.add(ChatMessage.userVoice(localId: localId, path: path, label: label));
+    _voiceRetry[localId] = transcribe;
+    notifyListeners();
+    await _readWordsAndSend(localId, transcribe);
+  }
+
+  /// The words of a voice message could not be read: try again.
+  Future<void> retryVoiceMessage(String localId) async {
+    final again = _voiceRetry[localId];
+    final idx = messages.indexWhere((m) => m.localId == localId);
+    if (again == null || idx < 0) return;
+    messages[idx] = messages[idx].copyWith(status: ChatMessageStatus.sending, voicePhase: ChatVoicePhase.transcribing);
+    notifyListeners();
+    await _readWordsAndSend(localId, again);
+  }
+
+  final Map<String, Future<VoiceWords?> Function()> _voiceRetry = <String, Future<VoiceWords?> Function()>{};
+
+  Future<void> _readWordsAndSend(String localId, Future<VoiceWords?> Function() transcribe) async {
+    VoiceWords? words;
+    try {
+      words = await transcribe();
+    } catch (_) {
+      words = null;
+    }
+    if (_disposed) return; // the chat was left (or the account logged out) while the words were being read: nothing is sent, nothing notified
+    final idx = messages.indexWhere((m) => m.localId == localId);
+    if (idx < 0) return;
+    if (words == null || words.text.trim().isEmpty) {
+      messages[idx] = messages[idx].copyWith(status: ChatMessageStatus.failed, voicePhase: ChatVoicePhase.failed);
+      notifyListeners();
+      return;
+    }
+    messages[idx] = messages[idx].copyWith(voiceAttachmentId: words.attachmentId);
+    _voiceRetry.remove(localId);
+    await sendUserMessage(words.text, reuseLocalId: localId);
+    if (_disposed) return;
+    final link = voiceLinkHook;
+    if (link != null) {
+      try {
+        await link(words.attachmentId, words.text.trim());
+      } catch (_) {} // fail-open: the chat never depends on the link
+    }
+  }
 
   /// What happens when a reply is complete and has its turn id. Replaceable in tests.
   @visibleForTesting
@@ -822,8 +922,12 @@ class ChatController extends ChangeNotifier {
 
   ChatMessage? get lastMessage => messages.isEmpty ? null : messages.last;
 
+  bool _disposed = false; // R-184 am.6 (Codex P2): a voice message still being read must not send anything after the page is gone
+
   @override
   void dispose() {
+    _disposed = true;
+    _voiceRetry.clear();
     _bubbleEpoch++; // R-166 (Codex P2): a pending next bubble must not run on a disposed controller
     _followParts = const <String>[];
     _revealPacer?.cancel();

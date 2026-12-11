@@ -1,6 +1,7 @@
 // R-184 am.2 / am.3 (Javad 2026-12-11): Sedi's spoken replies. The listen pill sits under the LAST bubble of a reply (live and from the history),
 // ONE thing plays at a time at 1.1x, a failed voice leaves the text untouched, and the «Sedi replies with voice» switch decides the auto-play.
 import 'dart:async';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
@@ -8,6 +9,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sedi_app/core/memory/memory_attachment.dart';
 import 'package:sedi_app/core/voice/voice_audio_engine.dart';
+import 'package:sedi_app/core/voice/voice_envelope.dart';
+import 'package:sedi_app/core/voice/voice_local_recordings.dart';
+import 'package:sedi_app/core/voice/voice_words.dart';
+import 'package:sedi_app/core/copy/sedi_copy.dart';
+import 'package:sedi_app/core/locale/sedi_locale_controller.dart';
 import 'package:sedi_app/core/voice/voice_player_controller.dart';
 import 'package:sedi_app/core/voice/voice_reply_setting.dart';
 import 'package:sedi_app/core/voice/voice_service.dart';
@@ -17,6 +23,7 @@ import 'package:sedi_app/data/models/chat_message.dart';
 import 'package:sedi_app/features/chat/presentation/widgets/message_bubble.dart';
 import 'package:sedi_app/features/chat/presentation/widgets/sedi_listen_pill.dart';
 import 'package:sedi_app/features/chat/presentation/widgets/user_voice_bar.dart';
+import 'package:sedi_app/features/chat/presentation/widgets/voice_bubbles.dart';
 import 'package:sedi_app/features/chat/state/chat_controller.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/widgets/gate3_attachment_flow.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/widgets/gate3_voice_reply_switch.dart';
@@ -28,11 +35,26 @@ class _FakeEngine implements VoiceAudioEngine {
   int pauses = 0;
   int stops = 0;
 
+  final positions = StreamController<Duration>.broadcast();
+  final files = <String>[];
+
   @override
   Stream<double> get progress => const Stream<double>.empty();
 
   @override
+  Stream<Duration> get position => positions.stream;
+
+  @override
   Future<bool> play(Uint8List bytes, {required String name, required double speed}) {
+    played.add(name);
+    speeds.add(speed);
+    _end = Completer<bool>();
+    return _end!.future;
+  }
+
+  @override
+  Future<bool> playFile(String path, {required String name, required double speed}) {
+    files.add(path);
     played.add(name);
     speeds.add(speed);
     _end = Completer<bool>();
@@ -64,16 +86,47 @@ class _FakeEngine implements VoiceAudioEngine {
 }
 
 class _FakeService extends VoiceService {
-  _FakeService({this.fail});
+  _FakeService({this.fail, this.bytes});
   final VoiceFailure? fail;
+  final Uint8List? bytes;
   final asked = <int>[];
 
   @override
   Future<VoiceBytes> speak(int turnId) async {
     asked.add(turnId);
     if (fail != null) return VoiceBytes.fail(fail);
-    return VoiceBytes.ok(Uint8List.fromList([1, 2, 3]));
+    return VoiceBytes.ok(bytes ?? Uint8List.fromList([1, 2, 3]));
   }
+}
+
+/// A small 16-bit mono PCM WAV: [loud] samples at full volume, then [quiet] samples at 5 %.
+Uint8List _wav({int rate = 24000, int loud = 12000, int quiet = 12000, int? declaredSize}) {
+  final n = loud + quiet;
+  final data = ByteData(44 + n * 2);
+  void tag(int at, String t) {
+    for (var i = 0; i < 4; i++) {
+      data.setUint8(at + i, t.codeUnitAt(i));
+    }
+  }
+
+  tag(0, 'RIFF');
+  data.setUint32(4, 36 + n * 2, Endian.little);
+  tag(8, 'WAVE');
+  tag(12, 'fmt ');
+  data.setUint32(16, 16, Endian.little);
+  data.setUint16(20, 1, Endian.little);
+  data.setUint16(22, 1, Endian.little);
+  data.setUint32(24, rate, Endian.little);
+  data.setUint32(28, rate * 2, Endian.little);
+  data.setUint16(32, 2, Endian.little);
+  data.setUint16(34, 16, Endian.little);
+  tag(36, 'data');
+  data.setUint32(40, declaredSize ?? n * 2, Endian.little);
+  for (var i = 0; i < n; i++) {
+    final amp = i < loud ? 24000 : 1200;
+    data.setInt16(44 + i * 2, i.isEven ? amp : -amp, Endian.little);
+  }
+  return data.buffer.asUint8List();
 }
 
 VoicePlayerController _player({VoiceFailure? fail, _FakeEngine? engine, _FakeService? service}) =>
@@ -335,6 +388,168 @@ void main() {
     expect(controller.messages.first.turnId, isNull);
     controller.dispose();
   });
+
+  group('R-184 am.5: the resonance follows the real voice', () {
+    test('the loudness of a WAV is read over time (loud part high, quiet part low)', () {
+      final env = VoiceEnvelope.fromWav(_wav())!;
+      expect(env.durationMs, 1000);
+      expect(env.levelAt(const Duration(milliseconds: 100)), greaterThan(0.8));
+      expect(env.levelAt(const Duration(milliseconds: 800)), lessThan(0.45));
+      expect(env.levelAt(const Duration(seconds: 5)), 0); // past the end
+    });
+
+    test('a streaming header (data size unknown) is read to the end of the file; anything that is not a 16-bit WAV is refused', () {
+      expect(VoiceEnvelope.fromWav(_wav(declaredSize: 0xFFFFFFFF)), isNotNull);
+      expect(VoiceEnvelope.fromWav(_wav(declaredSize: 0)), isNotNull);
+      expect(VoiceEnvelope.fromWav(Uint8List.fromList([0xFF, 0xFB, 0x90, 0x00, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42])), isNull); // mp3
+      expect(VoiceEnvelope.fromWav(Uint8List(10)), isNull);
+    });
+
+    test('while her WAV voice plays the level follows the position; it is empty when paused, stopped or for a file that is not WAV', () async {
+      final engine = _FakeEngine();
+      final player = _player(engine: engine, service: _FakeService(bytes: _wav()));
+      unawaited(player.toggleTurn(1));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      engine.positions.add(const Duration(milliseconds: 100));
+      await Future<void>.delayed(Duration.zero);
+      expect(player.level.value, isNotNull);
+      expect(player.level.value!, greaterThan(0.8));
+      engine.positions.add(const Duration(milliseconds: 800));
+      await Future<void>.delayed(Duration.zero);
+      expect(player.level.value!, lessThan(0.45));
+      await player.toggleTurn(1); // pause
+      expect(player.level.value, isNull);
+
+      final plain = _player(engine: _FakeEngine(), service: _FakeService()); // 3 bytes: not a WAV
+      unawaited(plain.toggleTurn(2));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      expect(plain.level.value, isNull);
+    });
+  });
+
+  group('R-184 am.6: leftover recordings', () {
+    test('a purge after a restart still removes recordings by file name and keeps other files', () async {
+      final dir = await Directory.systemTemp.createTemp('sedi_voice_sweep');
+      try {
+        final mine = File('${dir.path}/sedi_voice_1700000000000.m4a')..writeAsStringSync('x');
+        final other = File('${dir.path}/report.pdf')..writeAsStringSync('x');
+        await VoiceLocalRecordings.purge(tempDir: dir);
+        expect(mine.existsSync(), isFalse);
+        expect(other.existsSync(), isTrue);
+      } finally {
+        await dir.delete(recursive: true);
+      }
+    });
+  });
+
+  group('R-184 am.6: voice bubbles', () {
+    Widget host(Widget child) => MaterialApp(home: Scaffold(body: Padding(padding: const EdgeInsets.all(12), child: child)));
+    final lang = SediLocaleController.instance.languageCode;
+
+    testWidgets('Sedi\'s voice bubble keeps her words closed; the text chip opens and closes them', (tester) async {
+      final player = _player();
+      await tester.pumpWidget(host(SediVoiceBody(turnId: 5, message: 'سلام جواد، خوبم', textDirection: TextDirection.rtl, player: player)));
+      expect(find.text('سلام جواد، خوبم'), findsNothing);
+      await tester.tap(find.text(SediCopy.t('voice.text', lang)));
+      await tester.pump();
+      expect(find.text('سلام جواد، خوبم'), findsOneWidget);
+      await tester.tap(find.text(SediCopy.t('voice.text.hide', lang)));
+      await tester.pump();
+      expect(find.text('سلام جواد، خوبم'), findsNothing);
+      player.dispose();
+    });
+
+    testWidgets('when her voice cannot be prepared the words open by themselves with one polite line', (tester) async {
+      final player = _player(fail: VoiceFailure.network);
+      await tester.pumpWidget(host(SediVoiceBody(turnId: 6, message: 'متن پاسخ', textDirection: TextDirection.rtl, player: player)));
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('متن پاسخ'), findsOneWidget);
+      expect(find.text(SediCopy.t('voice.failed', lang)), findsOneWidget);
+      player.dispose();
+    });
+
+    testWidgets('the user voice bubble: converting -> words behind a chip; failed -> retry', (tester) async {
+      final player = _player();
+      var retried = false;
+      await tester.pumpWidget(host(UserVoiceBody(localId: 'a', text: '', textDirection: TextDirection.rtl, localPath: '/tmp/x.m4a', label: '0:07', transcribing: true, player: player)));
+      expect(find.text(SediCopy.t('voice.converting', lang)), findsOneWidget);
+      expect(find.text('0:07'), findsOneWidget);
+
+      await tester.pumpWidget(host(UserVoiceBody(localId: 'a', text: '', textDirection: TextDirection.rtl, localPath: '/tmp/x.m4a', label: '0:07', failed: true, onRetry: () => retried = true, player: player)));
+      expect(find.text(SediCopy.t('voice.words.failed', lang)), findsOneWidget);
+      await tester.tap(find.text(SediCopy.t('voice.retry', lang)));
+      expect(retried, isTrue);
+
+      await tester.pumpWidget(host(UserVoiceBody(localId: 'a', text: 'سلام صدی', textDirection: TextDirection.rtl, localPath: '/tmp/x.m4a', label: '0:07', player: player)));
+      expect(find.text('سلام صدی'), findsNothing);
+      await tester.tap(find.text(SediCopy.t('voice.text', lang)));
+      await tester.pump();
+      expect(find.text('سلام صدی'), findsOneWidget);
+      player.dispose();
+    });
+
+    testWidgets('a voice message whose sound is gone is an ordinary text bubble', (tester) async {
+      await tester.pumpWidget(host(UserVoiceBody(localId: 'b', text: 'فقط متن', textDirection: TextDirection.rtl, player: _player())));
+      expect(find.text('فقط متن'), findsOneWidget);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsNothing);
+    });
+
+    test('the recording on the phone plays through the file path, once at a time', () async {
+      final engine = _FakeEngine();
+      final player = _player(engine: engine);
+      unawaited(player.toggleFile('m1', '/data/rec.m4a'));
+      await Future<void>.delayed(Duration.zero);
+      expect(engine.files, ['/data/rec.m4a']);
+      expect(player.stateOf(VoicePlayerController.fileKey('m1')), VoicePlayState.playing);
+      player.dispose();
+    });
+  });
+
+  group('R-184 am.6: the chat controller', () {
+    test('words that arrive after the controller is disposed are never sent (Codex P2)', () async {
+      final controller = ChatController();
+      final gate = Completer<VoiceWords?>();
+      final sending = controller.sendVoiceMessage(path: '/data/rec.m4a', label: '0:03', transcribe: () => gate.future);
+      controller.dispose();
+      gate.complete(const VoiceWords(text: 'سلام', attachmentId: 9));
+      await sending; // returns quietly: no send, no notification on a disposed controller
+      expect(controller.messages.single.text, '');
+    });
+
+    test('Sedi answering with voice puts her whole reply in ONE voice bubble and starts her voice', () {
+      final controller = ChatController();
+      final spoken = <int>[];
+      controller.replyReadyHook = spoken.add;
+      controller.showVoiceBubbleForTest('اول\n\n\u2063\n\nدوم', 88);
+      final sedi = controller.messages.where((m) => m.isSedi).toList();
+      expect(sedi.length, 1);
+      expect(sedi.single.voiceTurnId, 88);
+      expect(sedi.single.text, contains('اول'));
+      expect(sedi.single.text, contains('دوم'));
+      expect(spoken, [88]);
+      controller.dispose();
+    });
+
+    test('a voice message goes to the chat at once; unreadable words keep the bubble with a retry (never lost)', () async {
+      final controller = ChatController();
+      var calls = 0;
+      await controller.sendVoiceMessage(path: '/data/rec.m4a', label: '0:07', transcribe: () async {
+        calls++;
+        return null;
+      });
+      final m = controller.messages.single;
+      expect(m.isUser && m.voiceLocalPath == '/data/rec.m4a' && m.voiceLabel == '0:07', isTrue);
+      expect(m.voicePhase, ChatVoicePhase.failed);
+      expect(m.status, ChatMessageStatus.failed);
+      expect(calls, 1);
+      controller.dispose();
+    });
+  });
+
 }
 
 class _ScriptedService extends VoiceService {

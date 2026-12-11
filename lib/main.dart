@@ -7,6 +7,7 @@ import 'app.dart';
 import 'core/locale/sedi_locale_controller.dart';
 import 'core/notifications/notification_bootstrap.dart';
 import 'core/profile/profile_snapshot_cache.dart';
+import 'core/voice/voice_local_recordings.dart';
 
 /// App entry — shared bootstrap only.
 /// A1 session/visual logic lives under intro + SessionGateResolver.
@@ -20,6 +21,9 @@ void main() async {
 
   // The profile page opens filled even on the first open after a restart (device copy; no waiting for it here).
   unawaited(ProfileSnapshotCache.restore());
+
+  // R-184 am.6: recordings an earlier (killed) process left in the temp folder are private speech - removed at every start.
+  unawaited(VoiceLocalRecordings.sweepLeftovers());
 
   runApp(const SediApp());
 

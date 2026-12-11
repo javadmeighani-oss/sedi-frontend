@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'voice_audio_engine.dart';
+import 'voice_envelope.dart';
 import 'voice_service.dart';
 
 enum VoicePlayState { idle, loading, playing, paused, failed }
@@ -29,6 +30,12 @@ class VoicePlayerController extends ChangeNotifier {
   final bool _persistSpeed;
   VoiceAudioEngine? _engine;
   StreamSubscription<double>? _progressSub;
+  StreamSubscription<Duration>? _positionSub;
+
+  /// R-184 am.5: the loudness (0..1) of Sedi's voice at the playing moment; null while nothing is playing or when the file has no readable
+  /// PCM. The resonance strip at the bottom of the chat follows it.
+  final ValueNotifier<double?> level = ValueNotifier<double?>(null);
+  final Map<String, VoiceEnvelope?> _envelopes = <String, VoiceEnvelope?>{};
 
   final Map<String, Uint8List> _cache = <String, Uint8List>{};
   String? _activeKey;
@@ -48,6 +55,7 @@ class VoicePlayerController extends ChangeNotifier {
 
   static String turnKey(int turnId) => 'turn-$turnId';
   static String attachmentKey(int attachmentId) => 'att-$attachmentId';
+  static String fileKey(String localId) => 'file-$localId';
 
   VoiceAudioEngine get _eng {
     final existing = _engine;
@@ -58,7 +66,22 @@ class VoicePlayerController extends ChangeNotifier {
       _progress = p;
       notifyListeners();
     });
+    _positionSub = created.position.listen(_onPosition);
     return created;
+  }
+
+  void _onPosition(Duration position) {
+    final key = _activeKey;
+    final env = key == null ? null : _envelopes[key];
+    if (_state != VoicePlayState.playing || env == null) {
+      if (level.value != null) level.value = null;
+      return;
+    }
+    level.value = env.levelAt(position);
+  }
+
+  void _clearLevel() {
+    if (level.value != null) level.value = null;
   }
 
   Future<void> _loadSpeed() async {
@@ -79,6 +102,9 @@ class VoicePlayerController extends ChangeNotifier {
   Future<void> toggleAttachment(int attachmentId) =>
       _toggle(attachmentKey(attachmentId), () => _service.attachmentAudio(attachmentId));
 
+  /// The user's own recording that is still on the phone ([path]); [localId] is the chat message it belongs to.
+  Future<void> toggleFile(String localId, String path) => _toggle(fileKey(localId), () async => VoiceBytes.fail(VoiceFailure.network), filePath: path);
+
   /// Starts [turnId] from the beginning when nothing else is playing (the «Sedi replies with voice» switch). Never interrupts the user.
   Future<void> autoPlayTurn(int turnId) async {
     if (_state == VoicePlayState.playing || _state == VoicePlayState.loading) return;
@@ -87,7 +113,7 @@ class VoicePlayerController extends ChangeNotifier {
     await _toggle(key, () => _service.speak(turnId));
   }
 
-  Future<void> _toggle(String key, Future<VoiceBytes> Function() fetch) async {
+  Future<void> _toggle(String key, Future<VoiceBytes> Function() fetch, {String? filePath}) async {
     await _loadSpeed();
     if (key == _activeKey) {
       switch (_state) {
@@ -95,6 +121,7 @@ class VoicePlayerController extends ChangeNotifier {
           return;
         case VoicePlayState.playing:
           _state = VoicePlayState.paused;
+          _clearLevel();
           notifyListeners();
           await _eng.pause();
           return;
@@ -120,6 +147,18 @@ class VoicePlayerController extends ChangeNotifier {
     _progress = 0;
     notifyListeners();
 
+    if (filePath != null) {
+      _state = VoicePlayState.playing;
+      notifyListeners();
+      try {
+        unawaited(_finishWhenDone(key, _eng.playFile(filePath, name: key, speed: _speed)));
+      } catch (_) {
+        _failure = VoiceFailure.network;
+        _state = VoicePlayState.failed;
+        notifyListeners();
+      }
+      return;
+    }
     var bytes = _cache[key];
     if (bytes == null) {
       final got = await fetch();
@@ -133,9 +172,12 @@ class VoicePlayerController extends ChangeNotifier {
       bytes = got.bytes!;
       _cache[key] = bytes;
       while (_cache.length > _cacheLimit) {
-        _cache.remove(_cache.keys.first);
+        final old = _cache.keys.first;
+        _cache.remove(old);
+        _envelopes.remove(old);
       }
     }
+    if (!_envelopes.containsKey(key)) _envelopes[key] = VoiceEnvelope.fromWav(bytes); // null when the file is not a readable WAV
     _state = VoicePlayState.playing;
     notifyListeners();
     try {
@@ -163,6 +205,7 @@ class VoicePlayerController extends ChangeNotifier {
       _activeKey = null;
       _state = VoicePlayState.idle;
       _progress = 0;
+      _clearLevel();
       notifyListeners();
     }
   }
@@ -188,6 +231,7 @@ class VoicePlayerController extends ChangeNotifier {
   static Future<void> endSession() async {
     await instance.stop();
     instance._cache.clear();
+    instance._envelopes.clear();
   }
 
   Future<void> stop() async {
@@ -196,6 +240,7 @@ class VoicePlayerController extends ChangeNotifier {
     _activeKey = null;
     _state = VoicePlayState.idle;
     _progress = 0;
+    _clearLevel();
     if (had) notifyListeners();
     try {
       await _engine?.stop();
@@ -205,6 +250,8 @@ class VoicePlayerController extends ChangeNotifier {
   @override
   void dispose() {
     _progressSub?.cancel();
+    _positionSub?.cancel();
+    level.dispose();
     super.dispose();
   }
 }

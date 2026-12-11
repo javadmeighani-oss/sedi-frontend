@@ -44,6 +44,32 @@ class SediCopy {
       'ar': 'لم أستطع تجهيز الصوت الآن؛ النص هنا.',
       'en': 'I could not prepare the voice just now; the text is right here.',
     },
+    // R-184 am.6: voice bubbles (words closed until the user opens them) and the user's voice message in the chat
+    'voice.text': {
+      'fa': 'متن',
+      'ar': 'النص',
+      'en': 'Text',
+    },
+    'voice.text.hide': {
+      'fa': 'بستن متن',
+      'ar': 'إخفاء النص',
+      'en': 'Hide text',
+    },
+    'voice.converting': {
+      'fa': 'در حال تبدیل صدا به متن',
+      'ar': 'أحوّل الصوت إلى نص',
+      'en': 'Turning the voice into text',
+    },
+    'voice.words.failed': {
+      'fa': 'نتوانستم متن را بخوانم؛ دوباره امتحان کنیم؟',
+      'ar': 'لم أستطع قراءة النص؛ هل نحاول مرة أخرى؟',
+      'en': 'I could not read the words; shall we try again?',
+    },
+    'voice.retry': {
+      'fa': 'تلاش دوباره',
+      'ar': 'حاول مرة أخرى',
+      'en': 'Try again',
+    },
     'voice.setting.title': {
       'fa': 'صدی با صدا جواب بدهد',
       'ar': 'صدي تردّ بالصوت',

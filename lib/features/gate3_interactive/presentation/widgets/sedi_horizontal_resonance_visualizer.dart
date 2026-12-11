@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../../../core/theme/sedi_palette.dart';
+import '../../../../core/voice/voice_player_controller.dart';
 import '../../models/gate3_interaction_state.dart';
 import 'sedi_presence_tokens.dart';
 
@@ -188,10 +189,15 @@ class _SediHorizontalResonanceVisualizerState
 
   void _tick() {
     if (!mounted) return;
-    final target = SediHorizontalResonanceVisualizer.targetEnergy(widget.state);
-    final active = _index(widget.state);
+    // R-184 am.5: while Sedi's voice plays, the bars follow its real loudness (the strip speaks in step with the voice).
+    final voice = VoicePlayerController.instance.level.value;
+    final effective = voice != null ? Gate3InteractionState.speaking : widget.state;
+    final target = voice != null
+        ? 0.10 + 0.88 * voice.clamp(0.0, 1.0)
+        : SediHorizontalResonanceVisualizer.targetEnergy(effective);
+    final active = _index(effective);
     setState(() {
-      _energy = _energy + (target - _energy) * 0.12;
+      _energy = _energy + (target - _energy) * (voice != null ? 0.45 : 0.12);
       for (var i = 0; i < _weights.length; i++) {
         final goal = i == active ? 1.0 : 0.0;
         _weights[i] += (goal - _weights[i]) * 0.10;
