@@ -129,6 +129,7 @@ class _SediHorizontalResonanceVisualizerState
 
   /// Cross-fade weights per state: idle, listening, thinking, speaking.
   final List<double> _weights = [1.0, 0.0, 0.0, 0.0];
+  List<double>? _voiceBars; // R-184 am.7
 
   Animation<double> get _phase => widget.phaseListenable ?? _ownedController!;
 
@@ -190,13 +191,16 @@ class _SediHorizontalResonanceVisualizerState
   void _tick() {
     if (!mounted) return;
     // R-184 am.5: while Sedi's voice plays, the bars follow its real loudness (the strip speaks in step with the voice).
-    final voice = VoicePlayerController.instance.level.value;
+    // R-184 am.7: the bars THEMSELVES are the voice (the centre = this moment, the sides = the moments just before), not a canned motion.
+    final bars = VoicePlayerController.instance.level.value == null ? null : VoicePlayerController.instance.voiceBars(28);
+    final voice = bars == null ? null : bars.first;
     final effective = voice != null ? Gate3InteractionState.speaking : widget.state;
     final target = voice != null
         ? 0.10 + 0.88 * voice.clamp(0.0, 1.0)
         : SediHorizontalResonanceVisualizer.targetEnergy(effective);
     final active = _index(effective);
     setState(() {
+      _voiceBars = bars;
       _energy = _energy + (target - _energy) * (voice != null ? 0.45 : 0.12);
       for (var i = 0; i < _weights.length; i++) {
         final goal = i == active ? 1.0 : 0.0;
@@ -224,6 +228,7 @@ class _SediHorizontalResonanceVisualizerState
         painter: _ResonanceLinePainter(
           phase: _phase.value,
           energy: _energy,
+          voice: _voiceBars,
           wIdle: _weights[0],
           wListen: _weights[1],
           wThink: _weights[2],
@@ -251,6 +256,7 @@ class _SediHorizontalResonanceVisualizerState
 class _ResonanceLinePainter extends CustomPainter {
   final double phase;
   final double energy;
+  final List<double>? voice; // R-184 am.7: real loudness, index 0 = now (centre) .. last = the moments before (edges)
   final double wIdle;
   final double wListen;
   final double wThink;
@@ -268,6 +274,7 @@ class _ResonanceLinePainter extends CustomPainter {
   const _ResonanceLinePainter({
     required this.phase,
     required this.energy,
+    this.voice,
     required this.wIdle,
     required this.wListen,
     required this.wThink,
@@ -290,6 +297,15 @@ class _ResonanceLinePainter extends CustomPainter {
   /// Height 0..1 of line [i] at relative position [x] (0..1) for the current state mix.
   double _level(int i, double x) {
     final d = ((x - 0.5).abs() * 2.0).clamp(0.0, 1.0).toDouble();
+    final v = voice;
+    if (v != null && v.isNotEmpty) {
+      final f = d * (v.length - 1);
+      final i0 = f.floor();
+      final i1 = math.min(v.length - 1, i0 + 1);
+      final val = v[i0] + (v[i1] - v[i0]) * (f - i0);
+      final soft = 0.45 + 0.55 * math.exp(-math.pow(d / 0.7, 2)).toDouble(); // the sides are a little lower, the middle is not forced
+      return (0.05 + 0.95 * val * soft).clamp(0.0, 1.0).toDouble();
+    }
     // Bell envelope with a small floor so the edges taper to dots, not to nothing.
     // D-146 (Javad): the TALLEST line is the centre only, and the lines shorten steadily toward the sides, so the envelope
     // is narrower than before and the per-line character fades out towards the centre (spread = 0 at the centre).
@@ -417,6 +433,7 @@ class _ResonanceLinePainter extends CustomPainter {
   bool shouldRepaint(covariant _ResonanceLinePainter oldDelegate) =>
       oldDelegate.phase != phase ||
       oldDelegate.energy != energy ||
+      oldDelegate.voice != voice ||
       oldDelegate.wIdle != wIdle ||
       oldDelegate.wListen != wListen ||
       oldDelegate.wThink != wThink ||

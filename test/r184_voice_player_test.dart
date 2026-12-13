@@ -1,5 +1,5 @@
 // R-184 am.2 / am.3 (Javad 2026-12-11): Sedi's spoken replies. The listen pill sits under the LAST bubble of a reply (live and from the history),
-// ONE thing plays at a time at 1.1x, a failed voice leaves the text untouched, and the «Sedi replies with voice» switch decides the auto-play.
+// ONE thing plays at a time at 1.2x, a failed voice leaves the text untouched, and the «Sedi replies with voice» switch decides the auto-play.
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';
@@ -187,14 +187,14 @@ void main() {
     controller.dispose();
   });
 
-  test('tap: prepares, plays at 1.1x, a second tap pauses, a third resumes, the end returns to idle', () async {
+  test('tap: prepares, plays at 1.2x, a second tap pauses, a third resumes, the end returns to idle', () async {
     final engine = _FakeEngine();
     final p = _player(engine: engine);
     final key = VoicePlayerController.turnKey(5);
     expect(p.stateOf(key), VoicePlayState.idle);
     await p.toggleTurn(5);
     expect(p.stateOf(key), VoicePlayState.playing);
-    expect(engine.speeds.single, 1.1); // R-184 am.2
+    expect(engine.speeds.single, 1.2); // R-184 am.7 (was 1.1)
     await p.toggleTurn(5);
     expect(p.stateOf(key), VoicePlayState.paused);
     await p.toggleTurn(5);
@@ -221,7 +221,7 @@ void main() {
     expect(failing.lastFailure, VoiceFailure.network);
   });
 
-  test('the same reply is fetched once (cache); the speed chip cycles 1.1 -> 1.25 -> 1.0 -> 1.1', () async {
+  test('the same reply is fetched once (cache); the speed chip cycles 1.2 -> 1.4 -> 1.0 -> 1.2', () async {
     final service = _FakeService();
     final engine = _FakeEngine();
     final p = _player(service: service, engine: engine);
@@ -230,13 +230,13 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     await p.toggleTurn(3);
     expect(service.asked, [3]);
-    expect(p.speed, 1.1);
+    expect(p.speed, 1.2);
     await p.cycleSpeed();
-    expect(p.speed, 1.25);
+    expect(p.speed, 1.4);
     await p.cycleSpeed();
     expect(p.speed, 1.0);
     await p.cycleSpeed();
-    expect(p.speed, 1.1);
+    expect(p.speed, 1.2);
   });
 
   test('auto-play never interrupts what is already playing', () async {
@@ -426,6 +426,49 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
       expect(plain.level.value, isNull);
+    });
+  });
+
+  group('R-184 am.7: the strip draws the voice itself, the bubble shows its length', () {
+    test('voiceBars: index 0 is this moment, later ones the moments just before; nothing when paused', () async {
+      final engine = _FakeEngine();
+      final player = _player(engine: engine, service: _FakeService(bytes: _wav()));
+      unawaited(player.toggleTurn(1));
+      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(Duration.zero);
+      engine.positions.add(const Duration(milliseconds: 800)); // the loud half is 0-500 ms, the quiet half 500-1000 ms
+      await Future<void>.delayed(Duration.zero);
+      final bars = player.voiceBars(28)!;
+      expect(bars.length, 28);
+      expect(bars.first, lessThan(0.45)); // now: quiet
+      expect(bars.last, greaterThan(0.8)); // ~860 ms earlier = the loud start
+      await player.toggleTurn(1);
+      expect(player.voiceBars(28), isNull);
+    });
+
+    test('the envelope gives the length and a downsampled picture of the real speech', () {
+      final env = VoiceEnvelope.fromWav(_wav())!;
+      expect(env.durationMs, 1000);
+      final bars = env.downsample(10);
+      expect(bars.length, 10);
+      expect(bars.first, greaterThan(0.8));
+      expect(bars.last, lessThan(0.45));
+    });
+
+    testWidgets('Sedi voice bubble shows its length once the sound is loaded; the text chip is only as wide as its words', (tester) async {
+      final engine = _FakeEngine();
+      final player = _player(engine: engine, service: _FakeService(bytes: _wav()));
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: Center(child: SizedBox(width: 320, child: SediVoiceBody(turnId: 9, message: 'متن کوتاه', textDirection: TextDirection.rtl, player: player)))),
+      ));
+      expect(find.text('00:01'), findsNothing);
+      await tester.tap(find.byIcon(Icons.play_arrow_rounded));
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('00:01'), findsOneWidget);
+      final chip = find.ancestor(of: find.text(SediCopy.t('voice.text', SediLocaleController.instance.languageCode)), matching: find.byType(Container)).first;
+      expect(tester.getSize(chip).width, lessThan(160));
+      player.dispose();
     });
   });
 

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/copy/sedi_copy.dart';
 import '../../../../core/locale/sedi_locale_controller.dart';
 import '../../../../core/theme/sedi_glass.dart';
+import '../../../../core/voice/voice_envelope.dart';
 import '../../../../core/voice/voice_player_controller.dart';
 import 'user_voice_bar.dart';
 
@@ -12,43 +13,88 @@ const Color _ink = SediGlass.ink;
 const Color _barOn = Color(0xFF6F7F3A);
 const Color _barOff = Color(0xFFD3D9B4);
 
-/// R-184 am.6 (canvas «Voice bubbles»): a quiet waveform that fills with the playing progress. The shape is drawn from the key (the same message
-/// always looks the same); it is decoration, the real loudness drives the resonance strip at the bottom of the chat.
+/// R-184 am.6/am.7 (canvas «Voice bubbles»): the waveform inside a voice bubble, drawn sharp (one painter, rounded bars on whole pixels, as many
+/// bars as the width allows) and filled with the playing progress. When the real loudness of the sound is known ([envelope], Sedi's WAV) the
+/// picture is the true shape of the speech; otherwise a smooth speech-like shape drawn from the key (the same message always looks the same).
 class VoiceWaveform extends StatelessWidget {
-  const VoiceWaveform({super.key, required this.seed, required this.progress, this.onColor = _barOn, this.offColor = _barOff});
+  const VoiceWaveform({super.key, required this.seed, required this.progress, this.onColor = _barOn, this.offColor = _barOff, this.envelope});
 
   final String seed;
   final double progress;
   final Color onColor;
   final Color offColor;
+  final VoiceEnvelope? envelope;
 
-  static const int bars = 30;
+  static const double barWidth = 2.5;
+  static const double gap = 2.0;
+  static const double height = 36;
 
-  static List<double> heights(String seed) {
+  /// A smooth, speech-like decoration for [count] bars: neighbours are related, so it looks like phrases and pauses, not noise.
+  static List<double> heights(String seed, int count) {
     var h = 17;
     for (final c in seed.codeUnits) {
       h = (h * 31 + c) & 0x7fffffff;
     }
     final rnd = math.Random(h);
-    return [for (var i = 0; i < bars; i++) 8 + rnd.nextInt(22).toDouble()];
+    final raw = [for (var i = 0; i < count + 4; i++) 0.15 + 0.85 * rnd.nextDouble()];
+    return [
+      for (var i = 0; i < count; i++)
+        (0.12 + 0.88 * (raw[i] * 0.2 + raw[i + 1] * 0.3 + raw[i + 2] * 0.3 + raw[i + 3] * 0.2) * (0.65 + 0.35 * math.sin((i + 1) * 0.37 + (h % 7)).abs())).clamp(0.12, 1.0).toDouble(),
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
-    final hs = heights(seed);
-    final filled = (bars * progress.clamp(0.0, 1.0)).round();
     return SizedBox(
-      height: 34,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          for (var i = 0; i < bars; i++)
-            Container(width: 3, height: hs[i], decoration: BoxDecoration(color: i < filled ? onColor : offColor, borderRadius: BorderRadius.circular(2))),
-        ],
-      ),
+      height: height,
+      child: LayoutBuilder(builder: (context, c) {
+        final width = c.maxWidth.isFinite ? c.maxWidth : 160.0;
+        final count = math.max(12, ((width + gap) / (barWidth + gap)).floor());
+        final env = envelope;
+        final real = env == null ? null : env.downsample(count);
+        final levels = real != null && real.isNotEmpty ? real : heights(seed, count);
+        return CustomPaint(
+          size: Size(width, height),
+          painter: _WaveformPainter(levels: levels, progress: progress.clamp(0.0, 1.0), onColor: onColor, offColor: offColor),
+        );
+      }),
     );
   }
+}
+
+class _WaveformPainter extends CustomPainter {
+  _WaveformPainter({required this.levels, required this.progress, required this.onColor, required this.offColor});
+
+  final List<double> levels;
+  final double progress;
+  final Color onColor;
+  final Color offColor;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final n = levels.length;
+    if (n == 0) return;
+    final step = size.width / n;
+    final w = math.min(VoiceWaveform.barWidth, step * 0.62);
+    final mid = size.height / 2;
+    final on = Paint()..color = onColor..isAntiAlias = true;
+    final off = Paint()..color = offColor..isAntiAlias = true;
+    final filled = n * progress;
+    for (var i = 0; i < n; i++) {
+      final h = math.max(w, levels[i] * (size.height - 2));
+      final cx = (step * (i + 0.5)).roundToDouble() + 0.5; // whole-pixel centres keep the bars sharp on every screen
+      final r = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, mid), width: w, height: h), Radius.circular(w / 2));
+      canvas.drawRRect(r, i < filled ? on : off);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _WaveformPainter old) => old.progress != progress || old.levels != levels || old.onColor != onColor || old.offColor != offColor;
+}
+
+String _clock(Duration d) {
+  final total = (d.inMilliseconds / 1000).ceil();
+  return '${(total ~/ 60).toString().padLeft(2, '0')}:${(total % 60).toString().padLeft(2, '0')}';
 }
 
 Widget _roundButton({required IconData icon, required VoidCallback? onTap, required String label, bool loading = false, Color? fill}) {
@@ -80,18 +126,18 @@ Widget _textChip({required String label, required bool open, required VoidCallba
     child: GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
+      // R-184 am.7: the chip is only as wide as its words (a Container with `alignment` would fill the whole bubble).
       child: Container(
-        constraints: const BoxConstraints(minHeight: 36),
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        alignment: Alignment.center,
+        height: 30,
+        padding: const EdgeInsetsDirectional.only(start: 14, end: 8),
         decoration: BoxDecoration(
           color: fill ?? const Color(0xFFF7FAE8),
           borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: const Color(0xFF9FB45A), width: 1.5),
+          border: Border.all(color: const Color(0xFF9FB45A), width: 1.2),
         ),
-        child: Row(mainAxisSize: MainAxisSize.min, children: [
-          Text(label, style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700)),
-          const SizedBox(width: 4),
+        child: Row(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.center, children: [
+          Text(label, style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700, height: 1.1)),
+          const SizedBox(width: 2),
           Icon(open ? Icons.keyboard_arrow_up_rounded : Icons.keyboard_arrow_down_rounded, size: 18, color: _ink),
         ]),
       ),
@@ -160,8 +206,12 @@ class _SediVoiceBodyState extends State<SediVoiceBody> {
                   onTap: loading ? null : () => player.toggleTurn(widget.turnId),
                 ),
                 const SizedBox(width: 10),
-                Expanded(child: VoiceWaveform(seed: key, progress: progress)),
+                Expanded(child: VoiceWaveform(seed: key, progress: progress, envelope: player.envelopeOf(key))),
                 const SizedBox(width: 8),
+                if (player.durationOf(key) != null) ...[
+                  Text(_clock(player.durationOf(key)!), style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700)),
+                  const SizedBox(width: 8),
+                ],
                 _speedChip(player),
               ]),
             ),

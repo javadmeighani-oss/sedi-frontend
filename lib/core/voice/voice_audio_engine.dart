@@ -86,7 +86,8 @@ class JustAudioEngine implements VoiceAudioEngine {
     await _player.setSpeed(speed);
     if (mine != _gen) return false;
     _ready = true;
-    _positionSub = _player.positionStream.listen((pos) {
+    // 16-40 ms steps (the default is 200 ms): the resonance strip follows the voice smoothly (R-184 am.7).
+    _positionSub = _player.createPositionStream(minPeriod: const Duration(milliseconds: 16), maxPeriod: const Duration(milliseconds: 40)).listen((pos) {
       _position.add(pos);
       final t = total ?? _player.duration;
       if (t != null && t.inMilliseconds > 0) {

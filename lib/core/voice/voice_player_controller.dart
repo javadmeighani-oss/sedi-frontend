@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -9,7 +10,7 @@ import 'voice_service.dart';
 
 enum VoicePlayState { idle, loading, playing, paused, failed }
 
-/// Plays Sedi's spoken replies (R-184 / R-185): ONE thing plays at a time, at 1.1x by default (R-184 am.2, pitch preserved).
+/// Plays Sedi's spoken replies (R-184 / R-185): ONE thing plays at a time, at 1.2x by default (R-184 am.2, pitch preserved).
 /// The key of an item is its own string (`turn-<id>` for Sedi's reply, `att-<id>` for a kept voice message).
 class VoicePlayerController extends ChangeNotifier {
   VoicePlayerController({VoiceService? service, VoiceAudioEngine? engine, bool persistSpeed = true})
@@ -20,8 +21,8 @@ class VoicePlayerController extends ChangeNotifier {
   static final VoicePlayerController instance = VoicePlayerController();
 
   /// The speeds the chip cycles through; the first launch uses [defaultSpeed] (R-184 am.2: Sedi's voice about 10 % faster).
-  static const List<double> speeds = [1.0, 1.1, 1.25];
-  static const double defaultSpeed = 1.1;
+  static const List<double> speeds = [1.0, 1.2, 1.4];
+  static const double defaultSpeed = 1.2; // R-184 am.7: 10 points faster than the first 1.1
   static const String _speedPref = 'sedi_voice_speed';
   static const int _cacheLimit = 8;
 
@@ -70,7 +71,33 @@ class VoicePlayerController extends ChangeNotifier {
     return created;
   }
 
+  Duration _lastPos = Duration.zero;
+  DateTime _lastPosAt = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// The real loudness of what is playing, as [count] bars: index 0 = this very moment, the next ones the moments just before (spaced
+  /// [windowMs] / count apart). The resonance strip draws them from the centre outwards, so the picture IS the voice. Null when nothing is
+  /// playing or the sound has no readable PCM.
+  List<double>? voiceBars(int count, {int windowMs = 900}) {
+    final key = _activeKey;
+    final env = key == null ? null : _envelopes[key];
+    if (_state != VoicePlayState.playing || env == null || count <= 0) return null;
+    final since = DateTime.now().difference(_lastPosAt).inMilliseconds.clamp(0, 120);
+    final nowMs = _lastPos.inMilliseconds + (since * _speed).round();
+    final step = windowMs / count;
+    return [for (var i = 0; i < count; i++) env.levelAt(Duration(milliseconds: math.max(0, nowMs - (i * step).round())))];
+  }
+
+  /// The length of the sound of [key] once it is loaded (null before).
+  Duration? durationOf(String key) {
+    final env = _envelopes[key];
+    return env == null ? null : Duration(milliseconds: env.durationMs);
+  }
+
+  VoiceEnvelope? envelopeOf(String key) => _envelopes[key];
+
   void _onPosition(Duration position) {
+    _lastPos = position;
+    _lastPosAt = DateTime.now();
     final key = _activeKey;
     final env = key == null ? null : _envelopes[key];
     if (_state != VoicePlayState.playing || env == null) {
