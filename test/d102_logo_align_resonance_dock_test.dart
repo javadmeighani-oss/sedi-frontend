@@ -96,6 +96,27 @@ void main() {
     }
   });
 
+  testWidgets('latest stays outside the message list and clear of the resonance on a small phone', (tester) async {
+    const buttonKey = ValueKey('latest');
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 320,
+          child: Column(children: [
+            Expanded(child: ListView(children: const [SizedBox(height: 800)])),
+            SediResonanceDock(
+              state: Gate3InteractionState.idle,
+              trailing: const SizedBox.square(key: buttonKey, dimension: 40),
+            ),
+          ]),
+        ),
+      ),
+    ));
+    final button = tester.getRect(find.byKey(buttonKey));
+    expect(button.overlaps(tester.getRect(find.byType(ListView))), isFalse);
+    expect(button.left, greaterThan(tester.getTopRight(find.byType(SediHorizontalResonanceVisualizer)).dx));
+  });
+
   test('A3 page docks the resonance above the composer; the Living Echo sits above the chat', () {
     final page = File(
       'lib/features/gate3_interactive/presentation/pages/gate3_interactive_page.dart',

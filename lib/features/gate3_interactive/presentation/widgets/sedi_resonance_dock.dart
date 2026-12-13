@@ -15,11 +15,14 @@ class SediResonanceDock extends StatelessWidget {
   /// A little shorter than the old centre line so the chat keeps its room.
   static const double height = 44;
 
-  const SediResonanceDock({super.key, required this.state});
+  /// Occupies the unused right quarter, outside the scrolling message area.
+  final Widget? trailing;
+
+  const SediResonanceDock({super.key, required this.state, this.trailing});
 
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
+    final resonance = IgnorePointer(
       child: Padding(
         padding: const EdgeInsets.only(top: 4, bottom: 6),
         child: SizedBox(
@@ -36,6 +39,14 @@ class SediResonanceDock extends StatelessWidget {
           ),
         ),
       ),
+    );
+    if (trailing == null) return resonance;
+    return Stack(
+      alignment: Alignment.centerRight,
+      children: [
+        resonance,
+        Padding(padding: const EdgeInsets.only(right: 12), child: trailing),
+      ],
     );
   }
 }

@@ -70,6 +70,11 @@ class SediCopy {
       'ar': 'حاول مرة أخرى',
       'en': 'Try again',
     },
+    'chat.sedi.settings': {
+      'fa': 'تنظیمات صدی',
+      'ar': 'إعدادات صدي',
+      'en': 'Sedi settings',
+    },
     'voice.setting.title': {
       'fa': 'صدی با صدا جواب بدهد',
       'ar': 'صدي تردّ بالصوت',
