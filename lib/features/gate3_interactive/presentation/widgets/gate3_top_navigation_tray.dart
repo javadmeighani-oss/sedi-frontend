@@ -13,6 +13,10 @@ class Gate3TopNavigationTray extends StatefulWidget {
   final String expandLabel;
   final String collapseLabel;
 
+  /// R-184 am.8 (Javad): an optional control on the pill's row at the page's RIGHT edge (the «Sedi speaks» speaker). It moves with the pill and
+  /// never touches the sphere in the middle.
+  final Widget? trailing;
+
   static const Duration toggleDuration = Duration(milliseconds: 240);
   static const Curve toggleCurve = Curves.easeOutCubic;
 
@@ -31,6 +35,7 @@ class Gate3TopNavigationTray extends StatefulWidget {
     required this.child,
     required this.expandLabel,
     required this.collapseLabel,
+    this.trailing,
   });
 
   @override
@@ -143,6 +148,12 @@ class _Gate3TopNavigationTrayState extends State<Gate3TopNavigationTray>
             ),
           ),
         ),
+        if (widget.trailing != null)
+          Positioned(
+            bottom: (Gate3TopNavigationTray.handleHeight - Gate3TopNavigationTray.pillHeight) / 2,
+            right: 0,
+            child: widget.trailing!,
+          ),
       ],
     );
   }

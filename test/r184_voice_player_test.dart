@@ -26,6 +26,7 @@ import 'package:sedi_app/features/chat/presentation/widgets/user_voice_bar.dart'
 import 'package:sedi_app/features/chat/presentation/widgets/voice_bubbles.dart';
 import 'package:sedi_app/features/chat/state/chat_controller.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/widgets/gate3_attachment_flow.dart';
+import 'package:sedi_app/features/gate3_interactive/presentation/widgets/gate3_top_navigation_tray.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/widgets/gate3_voice_reply_switch.dart';
 
 class _FakeEngine implements VoiceAudioEngine {
@@ -277,6 +278,38 @@ void main() {
     ));
     expect(find.byType(SediListenPill), findsOneWidget);
     VoiceReplySetting.instance.debugSet(speakAvailable: false);
+  });
+
+  testWidgets('R-184 am.8: the speaker sits at the RIGHT edge on the collapse pill row, away from the sphere in the middle; the chat box has no speaker', (tester) async {
+    final setting = VoiceReplySetting()..debugSet(speakAvailable: true, enabled: false);
+    await tester.pumpWidget(MaterialApp(
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          body: Stack(children: [
+            Positioned(
+              top: 0,
+              left: 12,
+              right: 12,
+              child: Gate3TopNavigationTray(
+                expanded: false,
+                onToggle: () {},
+                expandLabel: 'e',
+                collapseLabel: 'c',
+                trailing: Gate3VoiceReplySwitch(setting: setting),
+                child: const SizedBox(height: 10),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    ));
+    final screen = tester.getSize(find.byType(Scaffold));
+    final speaker = tester.getCenter(find.byIcon(Icons.volume_off_rounded));
+    final pill = tester.getCenter(find.byKey(const ValueKey('a3-top-tray-toggle')));
+    expect(speaker.dx, greaterThan(screen.width - 70)); // right edge (also in RTL: Positioned.right is physical)
+    expect((speaker.dy - pill.dy).abs(), lessThan(3)); // same row as the collapse pill
+    expect(speaker.dx - pill.dx, greaterThan(100)); // clear of the pill and the sphere under it
   });
 
   testWidgets('the speaker switch is hidden while the reader is off and opens ONE sheet with the switch when it is on', (tester) async {

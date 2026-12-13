@@ -6,7 +6,6 @@ import '../../../../core/theme/sedi_glass.dart';
 import '../../../../core/theme/sedi_palette.dart';
 import 'gate3_attachment_flow.dart';
 import 'gate3_attachment_menu.dart';
-import 'gate3_voice_reply_switch.dart';
 import 'gate3_composer_action_button.dart';
 
 /// The room maths of the chat page (kept pure so it can be tested): how tall may the text area be so that the tray
@@ -187,16 +186,8 @@ class _Gate3ComposerState extends State<Gate3Composer> {
     );
   }
 
-  /// The paperclip and, beside it, the speaker of the «Sedi replies with voice» switch (R-184 am.3; hidden while the server's reader is off).
-  Widget _buildLeadingButtons() {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _buildAttachButton(),
-        const Gate3VoiceReplySwitch(),
-      ],
-    );
-  }
+  /// The paperclip only: the chat box is the user's place (R-184 am.8 moved the speaker switch to the page's top-right corner).
+  Widget _buildLeadingButtons() => _buildAttachButton();
 
   Widget _buildAttachButton() {
     return Gate3ComposerActionButton(
