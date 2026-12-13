@@ -68,6 +68,55 @@ class VoiceEnvelope {
     }
   }
 
+  /// R-184 am.8: [bytes] (16-bit PCM WAV) with [ms] of silence in front, so the phone's audio output is awake before the first word and no
+  /// word of the beginning is swallowed. Anything that is not a readable PCM16 WAV is returned unchanged.
+  static Uint8List withLeadingSilence(Uint8List bytes, {int ms = 300}) {
+    try {
+      if (bytes.length < 44 || _tag(bytes, 0) != 'RIFF' || _tag(bytes, 8) != 'WAVE') return bytes;
+      final data = ByteData.sublistView(bytes);
+      var pos = 12;
+      int channels = 1;
+      int rate = 24000;
+      int bits = 16;
+      int format = 1;
+      int? dataStart;
+      int dataLen = 0;
+      while (pos + 8 <= bytes.length) {
+        final id = _tag(bytes, pos);
+        var size = data.getUint32(pos + 4, Endian.little);
+        final body = pos + 8;
+        if (id == 'fmt ' && body + 16 <= bytes.length) {
+          format = data.getUint16(body, Endian.little);
+          channels = data.getUint16(body + 2, Endian.little);
+          rate = data.getUint32(body + 4, Endian.little);
+          bits = data.getUint16(body + 14, Endian.little);
+        } else if (id == 'data') {
+          if (size == 0 || size == 0xFFFFFFFF || body + size > bytes.length) size = bytes.length - body;
+          dataStart = body;
+          dataLen = size;
+          break;
+        }
+        pos = body + size + (size & 1);
+      }
+      if (dataStart == null || format != 1 || bits != 16 || channels < 1 || rate <= 0 || ms <= 0) return bytes;
+      final frameBytes = 2 * channels;
+      final padBytes = ((rate * ms) ~/ 1000) * frameBytes;
+      final head = dataStart - 8; // up to (not including) the 'data' tag
+      final out = Uint8List(head + 8 + padBytes + dataLen);
+      out.setRange(0, head, bytes);
+      final w = ByteData.sublistView(out);
+      for (var i = 0; i < 4; i++) {
+        out[head + i] = 'data'.codeUnitAt(i);
+      }
+      w.setUint32(head + 4, padBytes + dataLen, Endian.little);
+      out.setRange(head + 8 + padBytes, out.length, bytes, dataStart); // the padding stays zero = silence
+      w.setUint32(4, out.length - 8, Endian.little);
+      return out;
+    } catch (_) {
+      return bytes;
+    }
+  }
+
   /// [count] bars of the whole clip (0..1), for the waveform inside a voice bubble: each bar is the loudest part of its slice, so the picture
   /// is the real shape of the speech (words, pauses) at any width.
   List<double> downsample(int count) {

@@ -81,6 +81,10 @@ class JustAudioEngine implements VoiceAudioEngine {
 
   Future<bool> _load(String path, int mine, double speed) async {
     await _positionSub?.cancel();
+    // R-184 am.8: after a sound has played to its end just_audio still says `playing`, and then play() returns at once without waiting, so a
+    // replay looked stuck (several taps needed). Pause first: the player is really not playing when the next sound is loaded.
+    await _player.pause();
+    if (mine != _gen) return false;
     final total = await _player.setFilePath(path);
     if (mine != _gen) return false;
     await _player.setSpeed(speed);
