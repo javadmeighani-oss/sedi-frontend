@@ -26,6 +26,7 @@ import 'package:sedi_app/features/chat/presentation/widgets/user_voice_bar.dart'
 import 'package:sedi_app/features/chat/presentation/widgets/voice_bubbles.dart';
 import 'package:sedi_app/features/chat/state/chat_controller.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/widgets/gate3_attachment_flow.dart';
+import 'package:sedi_app/features/gate3_interactive/presentation/widgets/gate3_top_navigation_tray.dart';
 import 'package:sedi_app/features/gate3_interactive/presentation/widgets/gate3_voice_reply_switch.dart';
 
 class _FakeEngine implements VoiceAudioEngine {
@@ -279,6 +280,38 @@ void main() {
     VoiceReplySetting.instance.debugSet(speakAvailable: false);
   });
 
+  testWidgets('R-184 am.8: the speaker sits at the RIGHT edge on the collapse pill row, away from the sphere in the middle; the chat box has no speaker', (tester) async {
+    final setting = VoiceReplySetting()..debugSet(speakAvailable: true, enabled: false);
+    await tester.pumpWidget(MaterialApp(
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Scaffold(
+          body: Stack(children: [
+            Positioned(
+              top: 0,
+              left: 12,
+              right: 12,
+              child: Gate3TopNavigationTray(
+                expanded: false,
+                onToggle: () {},
+                expandLabel: 'e',
+                collapseLabel: 'c',
+                trailing: Gate3VoiceReplySwitch(setting: setting),
+                child: const SizedBox(height: 10),
+              ),
+            ),
+          ]),
+        ),
+      ),
+    ));
+    final screen = tester.getSize(find.byType(Scaffold));
+    final speaker = tester.getCenter(find.byIcon(Icons.volume_off_rounded));
+    final pill = tester.getCenter(find.byKey(const ValueKey('a3-top-tray-toggle')));
+    expect(speaker.dx, greaterThan(screen.width - 70)); // right edge (also in RTL: Positioned.right is physical)
+    expect((speaker.dy - pill.dy).abs(), lessThan(3)); // same row as the collapse pill
+    expect(speaker.dx - pill.dx, greaterThan(100)); // clear of the pill and the sphere under it
+  });
+
   testWidgets('the speaker switch is hidden while the reader is off and opens ONE sheet with the switch when it is on', (tester) async {
     final setting = VoiceReplySetting()..debugSet(speakAvailable: false, enabled: false);
     await tester.pumpWidget(MaterialApp(home: Scaffold(body: Gate3VoiceReplySwitch(setting: setting))));
@@ -411,11 +444,11 @@ void main() {
       unawaited(player.toggleTurn(1));
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
-      engine.positions.add(const Duration(milliseconds: 100));
+      engine.positions.add(const Duration(milliseconds: 400)); // her sound starts after the 300 ms silence put in front (am.8)
       await Future<void>.delayed(Duration.zero);
       expect(player.level.value, isNotNull);
       expect(player.level.value!, greaterThan(0.8));
-      engine.positions.add(const Duration(milliseconds: 800));
+      engine.positions.add(const Duration(milliseconds: 1100));
       await Future<void>.delayed(Duration.zero);
       expect(player.level.value!, lessThan(0.45));
       await player.toggleTurn(1); // pause
@@ -436,12 +469,12 @@ void main() {
       unawaited(player.toggleTurn(1));
       await Future<void>.delayed(Duration.zero);
       await Future<void>.delayed(Duration.zero);
-      engine.positions.add(const Duration(milliseconds: 800)); // the loud half is 0-500 ms, the quiet half 500-1000 ms
+      engine.positions.add(const Duration(milliseconds: 1100)); // 300 ms silence, then the loud half (300-800 ms), then the quiet half
       await Future<void>.delayed(Duration.zero);
       final bars = player.voiceBars(28)!;
       expect(bars.length, 28);
       expect(bars.first, lessThan(0.45)); // now: quiet
-      expect(bars.last, greaterThan(0.8)); // ~860 ms earlier = the loud start
+      expect(bars[20], greaterThan(0.8)); // ~640 ms earlier = the loud part
       await player.toggleTurn(1);
       expect(player.voiceBars(28), isNull);
     });
@@ -476,13 +509,55 @@ void main() {
       await tester.pumpWidget(MaterialApp(
         home: Scaffold(body: Center(child: SizedBox(width: 320, child: SediVoiceBody(turnId: 9, message: 'متن کوتاه', textDirection: TextDirection.rtl, player: player)))),
       ));
-      expect(find.text('00:01'), findsNothing);
+      expect(find.text('00:02'), findsNothing);
       await tester.tap(find.byIcon(Icons.play_arrow_rounded));
       await tester.pump();
       await tester.pump();
-      expect(find.text('00:01'), findsOneWidget);
+      expect(find.text('00:02'), findsOneWidget); // 1.0 s of speech + the 0.3 s silence in front
       final chip = find.ancestor(of: find.text(SediCopy.t('voice.text', SediLocaleController.instance.languageCode)), matching: find.byType(Container)).first;
       expect(tester.getSize(chip).width, lessThan(160));
+      player.dispose();
+    });
+  });
+
+  group('R-184 am.8: whole first word, replay, centred chip', () {
+    test('a short silence is put in front of her WAV; the rest of the sound is untouched; other bytes are returned unchanged', () {
+      final wav = _wav();
+      final padded = VoiceEnvelope.withLeadingSilence(wav, ms: 300);
+      final a = VoiceEnvelope.fromWav(wav)!;
+      final b = VoiceEnvelope.fromWav(padded)!;
+      expect(b.durationMs - a.durationMs, 300);
+      expect(b.levelAt(const Duration(milliseconds: 100)), 0); // the silence
+      expect(b.levelAt(const Duration(milliseconds: 400)), greaterThan(0.8)); // the loud start, now 300 ms later
+      expect(padded.length - wav.length, 24000 * 300 ~/ 1000 * 2);
+      final junk = Uint8List.fromList([1, 2, 3]);
+      expect(identical(VoiceEnvelope.withLeadingSilence(junk), junk), isTrue);
+    });
+
+    test('the cached sound of a reply is the padded one, and a replay after the end plays again from the cache', () async {
+      final engine = _FakeEngine();
+      final service = _FakeService(bytes: _wav());
+      final player = _player(engine: engine, service: service);
+      await player.toggleTurn(5);
+      expect(player.durationOf(VoicePlayerController.turnKey(5))!.inMilliseconds, 1300);
+      engine.finish();
+      await Future<void>.delayed(Duration.zero);
+      expect(player.stateOf(VoicePlayerController.turnKey(5)), VoicePlayState.idle);
+      await player.toggleTurn(5);
+      expect(engine.played.length, 2);
+      expect(service.asked, [5]); // not fetched again
+      expect(player.stateOf(VoicePlayerController.turnKey(5)), VoicePlayState.playing);
+    });
+
+    testWidgets('the text chip sits in the middle of the bubble', (tester) async {
+      final player = _player();
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(body: Center(child: SizedBox(width: 320, child: SediVoiceBody(turnId: 31, message: 'متن', textDirection: TextDirection.rtl, player: player)))),
+      ));
+      final chip = find.ancestor(of: find.text(SediCopy.t('voice.text', SediLocaleController.instance.languageCode)), matching: find.byType(Container)).first;
+      final box = tester.getCenter(chip).dx;
+      final body = tester.getCenter(find.byType(SediVoiceBody)).dx;
+      expect((box - body).abs(), lessThan(2));
       player.dispose();
     });
   });

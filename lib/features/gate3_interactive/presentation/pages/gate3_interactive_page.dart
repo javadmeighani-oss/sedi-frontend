@@ -40,6 +40,7 @@ import '../widgets/gate3_main_icon_row.dart';
 import '../widgets/gate3_return_to_latest_button.dart';
 import '../widgets/gate3_subject_selector.dart';
 import '../widgets/gate3_top_navigation_tray.dart';
+import '../widgets/gate3_voice_reply_switch.dart';
 import '../widgets/sedi_living_echo.dart';
 import '../widgets/sedi_resonance_dock.dart';
 import '../widgets/sedi_scene_backdrop.dart';
@@ -618,6 +619,7 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
                               },
                               expandLabel: l10n.expandDestinations,
                               collapseLabel: l10n.collapseDestinations,
+                              trailing: const Gate3VoiceReplySwitch(),
                               child: Gate3MainIconRow(
                                 lang: presentationLang,
                                 unreadNotificationCount:

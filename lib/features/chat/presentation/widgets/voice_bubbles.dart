@@ -215,7 +215,7 @@ class _SediVoiceBodyState extends State<SediVoiceBody> {
             ),
             const SizedBox(height: 8),
             Align(
-              alignment: AlignmentDirectional.centerStart,
+              alignment: Alignment.center, // R-184 am.8: the text chip sits in the middle of the bubble
               child: failed
                   ? Text(SediCopy.t('voice.failed', lang), style: const TextStyle(color: Color(0xFF4B5A1C), fontSize: 12, fontWeight: FontWeight.w700))
                   : _textChip(label: SediCopy.t(_open ? 'voice.text.hide' : 'voice.text', lang), open: _open, onTap: () => setState(() => _open = !_open)),
@@ -335,12 +335,12 @@ class _UserVoiceBodyState extends State<UserVoiceBody> {
               Text(SediCopy.t('voice.words.failed', lang), style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700)),
               const SizedBox(height: 6),
               Align(
-                alignment: AlignmentDirectional.centerStart,
+                alignment: Alignment.center, // R-184 am.8: the text chip sits in the middle of the bubble
                 child: _textChip(label: SediCopy.t('voice.retry', lang), open: false, onTap: widget.onRetry ?? () {}, fill: const Color(0xB3FFFFFF)),
               ),
             ] else if (canOpen) ...[
               Align(
-                alignment: AlignmentDirectional.centerStart,
+                alignment: Alignment.center, // R-184 am.8: the text chip sits in the middle of the bubble
                 child: _textChip(label: SediCopy.t(_open ? 'voice.text.hide' : 'voice.text', lang), open: _open, onTap: () => setState(() => _open = !_open), fill: const Color(0x8CFFFFFF)),
               ),
               if (_open) ...[

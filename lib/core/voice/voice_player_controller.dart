@@ -196,7 +196,7 @@ class VoicePlayerController extends ChangeNotifier {
         notifyListeners();
         return;
       }
-      bytes = got.bytes!;
+      bytes = VoiceEnvelope.withLeadingSilence(got.bytes!); // R-184 am.8: a short silence first, so the very first word is heard whole
       _cache[key] = bytes;
       while (_cache.length > _cacheLimit) {
         final old = _cache.keys.first;

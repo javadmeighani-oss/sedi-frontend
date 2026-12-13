@@ -7,15 +7,16 @@ import '../../../../core/voice/voice_player_controller.dart';
 import '../../../../core/voice/voice_reply_setting.dart';
 import 'gate3_composer_action_button.dart';
 
-/// R-184 am.3 (canvas «Sedi replies with voice»): the speaker beside the paperclip. Crossed speaker = Sedi answers in text only (default);
+/// R-184 am.3 / am.8 (canvas «Sedi replies with voice»): the speaker. Javad moved it OUT of the chat box (that is the user's place) to the page's
+/// top-right corner, on the row of the collapse pill. Crossed speaker = Sedi answers in text only (default);
 /// a tap opens ONE short sheet with the switch. Sending voice is always possible - this only decides whether Sedi's next replies are spoken.
 /// Hidden while the server's reader is still off.
 class Gate3VoiceReplySwitch extends StatelessWidget {
-  const Gate3VoiceReplySwitch({super.key, VoiceReplySetting? setting}) : _setting = setting;
+  const Gate3VoiceReplySwitch({super.key, VoiceReplySetting? setting, this.size = 32}) : _setting = setting;
 
   final VoiceReplySetting? _setting;
 
-  static const double size = 40;
+  final double size;
 
   @override
   Widget build(BuildContext context) {
@@ -33,7 +34,7 @@ class Gate3VoiceReplySwitch extends StatelessWidget {
           child: Gate3ComposerActionButton(
             icon: on ? Icons.volume_up_rounded : Icons.volume_off_rounded,
             size: size,
-            iconSize: 22,
+            iconSize: 19,
             iconColor: on ? SediGlass.ink : const Color(0xFF7B8650),
             sphere: on,
             onTap: () => show(context, setting),
