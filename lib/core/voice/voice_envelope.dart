@@ -68,6 +68,27 @@ class VoiceEnvelope {
     }
   }
 
+  /// [count] bars of the whole clip (0..1), for the waveform inside a voice bubble: each bar is the loudest part of its slice, so the picture
+  /// is the real shape of the speech (words, pauses) at any width.
+  List<double> downsample(int count) {
+    if (count <= 0 || levels.isEmpty) return const <double>[];
+    final out = List<double>.filled(count, 0);
+    for (var b = 0; b < count; b++) {
+      final from = (b * levels.length) ~/ count;
+      final to = math.max(from + 1, ((b + 1) * levels.length) ~/ count);
+      var peak = 0.0;
+      var sum = 0.0;
+      var n = 0;
+      for (var i = from; i < to && i < levels.length; i++) {
+        peak = math.max(peak, levels[i]);
+        sum += levels[i];
+        n++;
+      }
+      out[b] = n == 0 ? 0 : 0.5 * peak + 0.5 * (sum / n);
+    }
+    return out;
+  }
+
   /// The level at [position] (0..1); 0 past the end.
   double levelAt(Duration position) {
     if (levels.isEmpty) return 0;
