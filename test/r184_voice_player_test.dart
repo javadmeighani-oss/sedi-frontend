@@ -455,6 +455,21 @@ void main() {
       expect(bars.last, lessThan(0.45));
     });
 
+    testWidgets('both voice bubbles survive an IntrinsicWidth parent (the chat bubble wraps its body in one) - Codex P1', (tester) async {
+      final player = _player(service: _FakeService(bytes: _wav()));
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Column(children: [
+            IntrinsicWidth(child: UserVoiceBody(localId: 'iw', text: 'سلام', textDirection: TextDirection.rtl, localPath: '/tmp/x.m4a', label: '0:07', player: player)),
+            IntrinsicWidth(child: SediVoiceBody(turnId: 21, message: 'پاسخ', textDirection: TextDirection.rtl, player: player)),
+          ]),
+        ),
+      ));
+      expect(tester.takeException(), isNull);
+      expect(find.byType(VoiceWaveform), findsNWidgets(2));
+      player.dispose();
+    });
+
     testWidgets('Sedi voice bubble shows its length once the sound is loaded; the text chip is only as wide as its words', (tester) async {
       final engine = _FakeEngine();
       final player = _player(engine: engine, service: _FakeService(bytes: _wav()));

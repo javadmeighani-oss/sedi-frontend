@@ -45,35 +45,33 @@ class VoiceWaveform extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // No LayoutBuilder: the bubble wraps its body in an IntrinsicWidth (Codex P1), and a CustomPaint with a finite preferred size answers it.
     return SizedBox(
       height: height,
-      child: LayoutBuilder(builder: (context, c) {
-        final width = c.maxWidth.isFinite ? c.maxWidth : 160.0;
-        final count = math.max(12, ((width + gap) / (barWidth + gap)).floor());
-        final env = envelope;
-        final real = env == null ? null : env.downsample(count);
-        final levels = real != null && real.isNotEmpty ? real : heights(seed, count);
-        return CustomPaint(
-          size: Size(width, height),
-          painter: _WaveformPainter(levels: levels, progress: progress.clamp(0.0, 1.0), onColor: onColor, offColor: offColor),
-        );
-      }),
+      child: CustomPaint(
+        size: const Size(140, height),
+        painter: _WaveformPainter(seed: seed, envelope: envelope, progress: progress.clamp(0.0, 1.0), onColor: onColor, offColor: offColor),
+      ),
     );
   }
 }
 
 class _WaveformPainter extends CustomPainter {
-  _WaveformPainter({required this.levels, required this.progress, required this.onColor, required this.offColor});
+  _WaveformPainter({required this.seed, required this.envelope, required this.progress, required this.onColor, required this.offColor});
 
-  final List<double> levels;
+  final String seed;
+  final VoiceEnvelope? envelope;
   final double progress;
   final Color onColor;
   final Color offColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final n = levels.length;
-    if (n == 0) return;
+    if (size.width <= 0) return;
+    // As many bars as the width allows; the shape is the real speech when known, else a smooth decoration from the key.
+    final n = math.max(12, ((size.width + VoiceWaveform.gap) / (VoiceWaveform.barWidth + VoiceWaveform.gap)).floor());
+    final real = envelope?.downsample(n);
+    final levels = real != null && real.isNotEmpty ? real : VoiceWaveform.heights(seed, n);
     final step = size.width / n;
     final w = math.min(VoiceWaveform.barWidth, step * 0.62);
     final mid = size.height / 2;
@@ -89,7 +87,7 @@ class _WaveformPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _WaveformPainter old) => old.progress != progress || old.levels != levels || old.onColor != onColor || old.offColor != offColor;
+  bool shouldRepaint(covariant _WaveformPainter old) => old.progress != progress || old.seed != seed || old.envelope != envelope || old.onColor != onColor || old.offColor != offColor;
 }
 
 String _clock(Duration d) {
