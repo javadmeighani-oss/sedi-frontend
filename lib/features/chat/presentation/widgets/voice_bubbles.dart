@@ -1,93 +1,48 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 
 import '../../../../core/copy/sedi_copy.dart';
 import '../../../../core/locale/sedi_locale_controller.dart';
 import '../../../../core/theme/sedi_glass.dart';
-import '../../../../core/voice/voice_envelope.dart';
 import '../../../../core/voice/voice_player_controller.dart';
 import 'user_voice_bar.dart';
 
 const Color _ink = SediGlass.ink;
-const Color _barOn = Color(0xFF6F7F3A);
-const Color _barOff = Color(0xFFD3D9B4);
 
-/// R-184 am.6/am.7 (canvas «Voice bubbles»): the waveform inside a voice bubble, drawn sharp (one painter, rounded bars on whole pixels, as many
-/// bars as the width allows) and filled with the playing progress. When the real loudness of the sound is known ([envelope], Sedi's WAV) the
-/// picture is the true shape of the speech; otherwise a smooth speech-like shape drawn from the key (the same message always looks the same).
-class VoiceWaveform extends StatelessWidget {
-  const VoiceWaveform({super.key, required this.seed, required this.progress, this.onColor = _barOn, this.offColor = _barOff, this.envelope});
+/// Only the dock visualizes sound. Both bubbles use the player's elapsed fraction.
+/// A fixed preferred size also works inside the chat's IntrinsicWidth.
+class VoiceProgressLine extends StatelessWidget {
+  const VoiceProgressLine({super.key, required this.progress});
 
-  final String seed;
   final double progress;
-  final Color onColor;
-  final Color offColor;
-  final VoiceEnvelope? envelope;
-
-  static const double barWidth = 2.5;
-  static const double gap = 2.0;
-  static const double height = 36;
-
-  /// A smooth, speech-like decoration for [count] bars: neighbours are related, so it looks like phrases and pauses, not noise.
-  static List<double> heights(String seed, int count) {
-    var h = 17;
-    for (final c in seed.codeUnits) {
-      h = (h * 31 + c) & 0x7fffffff;
-    }
-    final rnd = math.Random(h);
-    final raw = [for (var i = 0; i < count + 4; i++) 0.15 + 0.85 * rnd.nextDouble()];
-    return [
-      for (var i = 0; i < count; i++)
-        (0.12 + 0.88 * (raw[i] * 0.2 + raw[i + 1] * 0.3 + raw[i + 2] * 0.3 + raw[i + 3] * 0.2) * (0.65 + 0.35 * math.sin((i + 1) * 0.37 + (h % 7)).abs())).clamp(0.12, 1.0).toDouble(),
-    ];
-  }
+  static const blue = Color(0xFF1976D2);
 
   @override
   Widget build(BuildContext context) {
-    // No LayoutBuilder: the bubble wraps its body in an IntrinsicWidth (Codex P1), and a CustomPaint with a finite preferred size answers it.
-    return SizedBox(
-      height: height,
-      child: CustomPaint(
-        size: const Size(140, height),
-        painter: _WaveformPainter(seed: seed, envelope: envelope, progress: progress.clamp(0.0, 1.0), onColor: onColor, offColor: offColor),
+    final fraction = progress.clamp(0.0, 1.0).toDouble();
+    const radius = BorderRadius.all(Radius.circular(3));
+    return Semantics(
+      value: '${(fraction * 100).round()}%',
+      child: Container(
+        width: 140,
+        height: 5,
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: radius,
+          // Keep the white track legible on Sedi's glass panel.
+          boxShadow: [
+            BoxShadow(color: Color(0x40536170), spreadRadius: 0.8, blurRadius: 1.5),
+          ],
+        ),
+        child: FractionallySizedBox(
+          alignment: Alignment.centerLeft,
+          widthFactor: fraction,
+          child: const DecoratedBox(
+            decoration: BoxDecoration(color: blue, borderRadius: radius),
+          ),
+        ),
       ),
     );
   }
-}
-
-class _WaveformPainter extends CustomPainter {
-  _WaveformPainter({required this.seed, required this.envelope, required this.progress, required this.onColor, required this.offColor});
-
-  final String seed;
-  final VoiceEnvelope? envelope;
-  final double progress;
-  final Color onColor;
-  final Color offColor;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    if (size.width <= 0) return;
-    // As many bars as the width allows; the shape is the real speech when known, else a smooth decoration from the key.
-    final n = math.max(12, ((size.width + VoiceWaveform.gap) / (VoiceWaveform.barWidth + VoiceWaveform.gap)).floor());
-    final real = envelope?.downsample(n);
-    final levels = real != null && real.isNotEmpty ? real : VoiceWaveform.heights(seed, n);
-    final step = size.width / n;
-    final w = math.min(VoiceWaveform.barWidth, step * 0.62);
-    final mid = size.height / 2;
-    final on = Paint()..color = onColor..isAntiAlias = true;
-    final off = Paint()..color = offColor..isAntiAlias = true;
-    final filled = n * progress;
-    for (var i = 0; i < n; i++) {
-      final h = math.max(w, levels[i] * (size.height - 2));
-      final cx = (step * (i + 0.5)).roundToDouble() + 0.5; // whole-pixel centres keep the bars sharp on every screen
-      final r = RRect.fromRectAndRadius(Rect.fromCenter(center: Offset(cx, mid), width: w, height: h), Radius.circular(w / 2));
-      canvas.drawRRect(r, i < filled ? on : off);
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _WaveformPainter old) => old.progress != progress || old.seed != seed || old.envelope != envelope || old.onColor != onColor || old.offColor != offColor;
 }
 
 String _clock(Duration d) {
@@ -204,7 +159,7 @@ class _SediVoiceBodyState extends State<SediVoiceBody> {
                   onTap: loading ? null : () => player.toggleTurn(widget.turnId),
                 ),
                 const SizedBox(width: 10),
-                Expanded(child: VoiceWaveform(seed: key, progress: progress, envelope: player.envelopeOf(key))),
+                Expanded(child: VoiceProgressLine(progress: progress)),
                 const SizedBox(width: 8),
                 if (player.durationOf(key) != null) ...[
                   Text(_clock(player.durationOf(key)!), style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700)),
@@ -319,7 +274,7 @@ class _UserVoiceBodyState extends State<UserVoiceBody> {
                       : () => _hasLocal ? player.toggleFile(widget.localId, widget.localPath!) : player.toggleAttachment(widget.attachmentId!),
                 ),
                 const SizedBox(width: 10),
-                Expanded(child: VoiceWaveform(seed: key, progress: progress, onColor: _ink, offColor: const Color(0x8C33410F))),
+                Expanded(child: VoiceProgressLine(progress: progress)),
                 const SizedBox(width: 8),
                 if (widget.label != null) Text(widget.label!, style: const TextStyle(color: _ink, fontSize: 12, fontWeight: FontWeight.w700)),
               ]),

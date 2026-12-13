@@ -1,6 +1,7 @@
 import 'sedi_listen_pill.dart';
 import 'voice_bubbles.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show RenderAbstractViewport;
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/locale/sedi_locale_controller.dart';
 import '../../../../core/theme/sedi_glass.dart';
@@ -294,15 +295,19 @@ class _MessageBubbleState extends State<MessageBubble> {
         message: widget.editLabel ?? 'Edit',
         child: GestureDetector(
           onTap: widget.onEdit,
+          behavior: HitTestBehavior.opaque,
           child: SizedBox(
             width: 44,
             height: 44,
             child: Align(
               alignment: Alignment.topLeft,
-              child: Icon(
-                Icons.edit_outlined,
-                size: 16,
-                color: SediPalette.sageMuted,
+              child: Padding(
+                padding: const EdgeInsets.only(left: 8),
+                child: Icon(
+                  Icons.edit_outlined,
+                  size: 16,
+                  color: SediPalette.sageMuted,
+                ),
               ),
             ),
           ),
@@ -455,7 +460,8 @@ class _MessageBubbleState extends State<MessageBubble> {
               ),
             );
 
-            if (editAction == null) return bubble;
+            final pencil = editAction;
+            if (pencil == null) return bubble;
 
             return Directionality(
               textDirection: TextDirection.ltr,
@@ -465,7 +471,14 @@ class _MessageBubbleState extends State<MessageBubble> {
                 children: [
                   bubble,
                   const SizedBox(height: 4),
-                  editAction!,
+                  Builder(builder: (context) {
+                    final scroll = Scrollable.maybeOf(context);
+                    if (scroll == null) return pencil;
+                    return ClipRect(
+                      clipper: _EditVisibility(context, scroll.position),
+                      child: pencil,
+                    );
+                  }),
                 ],
               ),
             );
@@ -474,6 +487,29 @@ class _MessageBubbleState extends State<MessageBubble> {
       ),
     );
   }
+}
+
+/// Keep the pencil whole at the scrolling edge, without moving the message
+/// or rebuilding the conversation on each scroll tick. The glyph is at the
+/// very top of its 44 dp touch area.
+class _EditVisibility extends CustomClipper<Rect> {
+  _EditVisibility(this.anchor, ScrollPosition position) : super(reclip: position);
+
+  final BuildContext anchor;
+
+  @override
+  Rect getClip(Size size) {
+    final box = anchor.findRenderObject();
+    final RenderObject? viewport = RenderAbstractViewport.maybeOf(box);
+    if (box is RenderBox && viewport is RenderBox && viewport.hasSize) {
+      final y = box.localToGlobal(Offset.zero, ancestor: viewport).dy;
+      if (y < 0 || y + 16 > viewport.size.height) return Rect.zero;
+    }
+    return Offset.zero & size;
+  }
+
+  @override
+  bool shouldReclip(_EditVisibility oldClipper) => true;
 }
 
 Widget _sediText(String text, TextDirection direction) => Text(

@@ -186,7 +186,7 @@ class _Gate3ComposerState extends State<Gate3Composer> {
     );
   }
 
-  /// The paperclip only: the chat box is the user's place (R-184 am.8 moved the speaker switch to the page's top-right corner).
+  /// The paperclip only: Sedi's settings live below the top tray.
   Widget _buildLeadingButtons() => _buildAttachButton();
 
   Widget _buildAttachButton() {

@@ -14,6 +14,7 @@ import 'package:sedi_app/core/voice/voice_local_recordings.dart';
 import 'package:sedi_app/core/voice/voice_words.dart';
 import 'package:sedi_app/core/copy/sedi_copy.dart';
 import 'package:sedi_app/core/locale/sedi_locale_controller.dart';
+import 'package:sedi_app/core/locale/sedi_locale_registry.dart';
 import 'package:sedi_app/core/voice/voice_player_controller.dart';
 import 'package:sedi_app/core/voice/voice_reply_setting.dart';
 import 'package:sedi_app/core/voice/voice_service.dart';
@@ -40,7 +41,8 @@ class _FakeEngine implements VoiceAudioEngine {
   final files = <String>[];
 
   @override
-  Stream<double> get progress => const Stream<double>.empty();
+  Stream<double> get progress => fractions.stream;
+  final fractions = StreamController<double>.broadcast();
 
   @override
   Stream<Duration> get position => positions.stream;
@@ -91,6 +93,13 @@ class _FakeService extends VoiceService {
   final VoiceFailure? fail;
   final Uint8List? bytes;
   final asked = <int>[];
+  final saved = <bool>[];
+
+  @override
+  Future<VoiceSettings?> saveSettings(bool replyWithVoice) async {
+    saved.add(replyWithVoice);
+    return VoiceSettings(replyWithVoice: replyWithVoice, speakAvailable: true);
+  }
 
   @override
   Future<VoiceBytes> speak(int turnId) async {
@@ -280,50 +289,73 @@ void main() {
     VoiceReplySetting.instance.debugSet(speakAvailable: false);
   });
 
-  testWidgets('R-184 am.8: the speaker sits at the RIGHT edge on the collapse pill row, away from the sphere in the middle; the chat box has no speaker', (tester) async {
-    final setting = VoiceReplySetting()..debugSet(speakAvailable: true, enabled: false);
-    await tester.pumpWidget(MaterialApp(
-      home: Directionality(
-        textDirection: TextDirection.rtl,
-        child: Scaffold(
-          body: Stack(children: [
-            Positioned(
-              top: 0,
-              left: 12,
-              right: 12,
-              child: Gate3TopNavigationTray(
-                expanded: false,
-                onToggle: () {},
-                expandLabel: 'e',
-                collapseLabel: 'c',
-                trailing: Gate3VoiceReplySwitch(setting: setting),
-                child: const SizedBox(height: 10),
+  for (final lang in ['fa', 'ar', 'en']) {
+    testWidgets('settings below the tray, direct voice toggle and outside dismiss ($lang)', (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final service = _FakeService();
+      SediLocaleController.instance.debugResetForTest(to: SediLocaleRegistry.resolve(lang));
+      addTearDown(() => SediLocaleController.instance.debugResetForTest());
+      final setting = VoiceReplySetting(service: service)..debugSet(speakAvailable: false);
+      tester.view.physicalSize = const Size(320, 560);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      var expanded = false;
+      await tester.pumpWidget(MaterialApp(
+        home: Directionality(
+          textDirection: lang == 'en' ? TextDirection.ltr : TextDirection.rtl,
+          child: Scaffold(
+            body: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: StatefulBuilder(
+                builder: (context, update) => Gate3TopNavigationTray(
+                  expanded: expanded,
+                  onToggle: () => update(() => expanded = !expanded),
+                  expandLabel: 'e',
+                  collapseLabel: 'c',
+                  trailing: Gate3VoiceReplySwitch(setting: setting),
+                  child: const SizedBox(height: 76),
+                ),
               ),
             ),
-          ]),
+          ),
         ),
-      ),
-    ));
-    final screen = tester.getSize(find.byType(Scaffold));
-    final speaker = tester.getCenter(find.byIcon(Icons.volume_off_rounded));
-    final pill = tester.getCenter(find.byKey(const ValueKey('a3-top-tray-toggle')));
-    expect(speaker.dx, greaterThan(screen.width - 70)); // right edge (also in RTL: Positioned.right is physical)
-    expect((speaker.dy - pill.dy).abs(), lessThan(3)); // same row as the collapse pill
-    expect(speaker.dx - pill.dx, greaterThan(100)); // clear of the pill and the sphere under it
-  });
-
-  testWidgets('the speaker switch is hidden while the reader is off and opens ONE sheet with the switch when it is on', (tester) async {
-    final setting = VoiceReplySetting()..debugSet(speakAvailable: false, enabled: false);
-    await tester.pumpWidget(MaterialApp(home: Scaffold(body: Gate3VoiceReplySwitch(setting: setting))));
-    expect(find.byIcon(Icons.volume_off_rounded), findsNothing);
-    setting.debugSet(speakAvailable: true);
-    await tester.pump();
-    expect(find.byIcon(Icons.volume_off_rounded), findsOneWidget); // crossed = text only (default)
-    await tester.tap(find.byIcon(Icons.volume_off_rounded));
-    await tester.pumpAndSettle();
-    expect(find.byType(Switch), findsOneWidget);
-    expect(tester.widget<Switch>(find.byType(Switch)).value, isFalse);
-  });
+      ));
+      final settings = find.byIcon(Icons.tune_rounded);
+      final pill = find.byKey(const ValueKey('a3-top-tray-toggle'));
+      expect(settings, findsNothing);
+      setting.debugSet(speakAvailable: true);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip(SediCopy.t('chat.sedi.settings', lang)), findsOneWidget);
+      for (final open in [false, true]) {
+        if (open) {
+          await tester.tap(pill);
+          await tester.pumpAndSettle();
+        }
+        final button = tester.getRect(settings);
+        expect(button.center.dx, greaterThan(260));
+        expect(button.top, greaterThan(tester.getBottomRight(pill).dy));
+        expect(find.byIcon(Icons.volume_off_rounded), findsNothing);
+        await tester.tap(settings);
+        await tester.pumpAndSettle();
+        final off = find.byIcon(Icons.volume_off_rounded);
+        final on = find.byIcon(Icons.volume_up_rounded);
+        expect(tester.getCenter(off).dy, greaterThan(button.bottom));
+        expect(tester.getCenter(off).dx, closeTo(button.center.dx, 3));
+        await tester.tap(off);
+        await tester.pumpAndSettle();
+        expect(setting.enabled, isTrue);
+        await tester.tap(on);
+        await tester.pumpAndSettle();
+        expect(setting.enabled, isFalse);
+        await tester.tapAt(const Offset(20, 430));
+        await tester.pumpAndSettle();
+        expect(off, findsNothing);
+        expect(tester.takeException(), isNull);
+      }
+      expect(service.saved, [true, false, true, false]);
+    });
+  }
 
   // ------------------------------------------------------------------ R-185 V1d: the user's own voice message
   test('history: the voice a user turn came from rides on the user bubble', () {
@@ -499,8 +531,55 @@ void main() {
         ),
       ));
       expect(tester.takeException(), isNull);
-      expect(find.byType(VoiceWaveform), findsNWidgets(2));
+      expect(find.byType(VoiceProgressLine), findsNWidgets(2));
       player.dispose();
+    });
+
+    testWidgets('only the active line fills, pause holds, playback switches, completion and replay reset', (tester) async {
+      final engine = _FakeEngine();
+      final player = _player(engine: engine, service: _FakeService(bytes: _wav()));
+      addTearDown(player.dispose);
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: SizedBox(width: 230, child: Column(children: [
+            UserVoiceBody(localId: 'mine', text: 'سلام', textDirection: TextDirection.rtl, localPath: '/tmp/x.m4a', label: '0:07', player: player),
+            SediVoiceBody(turnId: 21, message: 'پاسخ', textDirection: TextDirection.rtl, player: player),
+          ])),
+        ),
+      ));
+      List<double> widths() => tester.widgetList<VoiceProgressLine>(find.byType(VoiceProgressLine)).map((w) => w.progress).toList();
+      expect(widths(), [0, 0]);
+      await player.toggleTurn(21);
+      engine.fractions.add(0.35);
+      await tester.pump();
+      await tester.pump();
+      expect(widths(), [0, 0.35]);
+      final line = find.byType(VoiceProgressLine).last;
+      final fill = find.descendant(of: line, matching: find.byWidgetPredicate((w) =>
+          w is DecoratedBox && w.decoration is BoxDecoration && (w.decoration as BoxDecoration).color == VoiceProgressLine.blue));
+      expect(tester.getSize(fill).width, closeTo(tester.getSize(line).width * 0.35, 0.01));
+      await player.toggleTurn(21);
+      await tester.pump(const Duration(seconds: 1));
+      expect(widths(), [0, 0.35]);
+      await player.toggleTurn(21);
+      await player.cycleSpeed();
+      engine.fractions.add(0.8);
+      await tester.pump();
+      await tester.pump();
+      expect(widths(), [0, 0.8]);
+      await player.toggleFile('mine', '/tmp/x.m4a');
+      engine.fractions.add(0.5);
+      await tester.pump();
+      await tester.pump();
+      expect(widths(), [0.5, 0]);
+      engine.finish();
+      await tester.pump();
+      await tester.pump();
+      expect(widths(), [0, 0]);
+      await player.toggleTurn(21);
+      await tester.pump();
+      expect(widths(), [0, 0]);
+      expect(tester.takeException(), isNull);
     });
 
     testWidgets('Sedi voice bubble shows its length once the sound is loaded; the text chip is only as wide as its words', (tester) async {

@@ -456,6 +456,11 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
                       final maxFieldHeight = fit.maxField;
                       // A very small screen: the header gives way before anything is cut off.
                       final hideEcho = fit.hideEcho;
+                      final latest = Gate3ReturnToLatestButton(
+                        scrollController: _scrollController,
+                        onTap: _scrollToBottom,
+                        tooltip: l10n.returnToLatest,
+                      );
                       return Stack(
                         children: [
                           Positioned.fill(
@@ -476,43 +481,28 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
                                     heroSize: heroSize,
                                   ),
                                 Expanded(
-                                  child: Stack(
-                                    children: [
-                                      Positioned.fill(
-                                        child: ShaderMask(
-                                          blendMode: BlendMode.dstIn,
-                                          shaderCallback: (rect) =>
-                                              const LinearGradient(
-                                            begin: Alignment.topCenter,
-                                            end: Alignment.bottomCenter,
-                                            colors: [
-                                              Color(0x00FFFFFF),
-                                              Color(0xFFFFFFFF),
-                                            ],
-                                            stops: [0.0, 0.16],
-                                          ).createShader(rect),
-                                          child: NotificationListener<
-                                              ScrollNotification>(
-                                            onNotification: _onChatScroll,
-                                            child: NotificationListener<
-                                                ScrollMetricsNotification>(
-                                              onNotification: _onChatMetrics,
-                                              child: _buildMessages(
-                                                  l10n, chatTopPad),
-                                            ),
-                                          ),
-                                        ),
+                                  child: ShaderMask(
+                                    blendMode: BlendMode.dstIn,
+                                    shaderCallback: (rect) =>
+                                        const LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        Color(0x00FFFFFF),
+                                        Color(0xFFFFFFFF),
+                                      ],
+                                      stops: [0.0, 0.16],
+                                    ).createShader(rect),
+                                    child: NotificationListener<
+                                        ScrollNotification>(
+                                      onNotification: _onChatScroll,
+                                      child: NotificationListener<
+                                          ScrollMetricsNotification>(
+                                        onNotification: _onChatMetrics,
+                                        child: _buildMessages(
+                                            l10n, chatTopPad),
                                       ),
-                                      Positioned(
-                                        right: 12,
-                                        bottom: 12,
-                                        child: Gate3ReturnToLatestButton(
-                                          scrollController: _scrollController,
-                                          onTap: _scrollToBottom,
-                                          tooltip: l10n.returnToLatest,
-                                        ),
-                                      ),
-                                    ],
+                                    ),
                                   ),
                                 ),
                                 if (_editingLocalId != null)
@@ -522,7 +512,8 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
                                     onCancel: _cancelEdit,
                                   ),
                                 // Resonance docked just above the composer, about half the screen width (D-102).
-                                if (!keyboardOpen) SediResonanceDock(state: _orbState()),
+                                if (!keyboardOpen)
+                                  SediResonanceDock(state: _orbState(), trailing: latest),
                                 Gate3Composer(
                                   key: ValueKey(
                                       'gate3-composer-$_composerDraftToken'),
@@ -606,6 +597,10 @@ class _Gate3InteractivePageState extends State<Gate3InteractivePage>
                               ],
                             ),
                           ),
+                          // When typing, the dock is hidden. Use the empty left end
+                          // of the collapsed header instead of covering a message.
+                          if (keyboardOpen && !_topTrayExpanded)
+                            Positioned(top: 4, left: 12, child: latest),
                           // Glass destinations tray (Profile | Lifestyle | Gadgets | Notifications).
                           Positioned(
                             top: 0,

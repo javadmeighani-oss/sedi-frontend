@@ -66,6 +66,35 @@ bool _isPhysicalRight(Rect host, Rect bubble) {
 }
 
 void main() {
+  testWidgets('a partially clipped pencil is hidden until the whole icon fits', (tester) async {
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        body: SizedBox(
+          width: 320,
+          height: 240,
+          child: ListView(
+            controller: scroll,
+            children: [
+              const SizedBox(height: 200),
+              MessageBubble(message: 'voice', isSedi: false, onEdit: () {}),
+              const SizedBox(height: 400),
+            ],
+          ),
+        ),
+      ),
+    ));
+    final pencil = find.byIcon(Icons.edit_outlined);
+    final edge = tester.getBottomLeft(find.byType(ListView)).dy;
+    scroll.jumpTo(tester.getTopLeft(pencil).dy - edge + 8);
+    await tester.pump();
+    expect(pencil.hitTestable(at: Alignment.topCenter), findsNothing);
+    scroll.jumpTo(scroll.offset + 20);
+    await tester.pump();
+    expect(pencil.hitTestable(), findsOneWidget);
+  });
+
   test('edit icon is outside the decorated user bubble in source', () {
     final bubble = _read(
       'lib/features/chat/presentation/widgets/message_bubble.dart',
